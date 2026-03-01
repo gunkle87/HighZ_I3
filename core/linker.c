@@ -4,6 +4,7 @@
 
 void bind_gate_function(Gate* g, uint8_t type)
 	{
+	g->type = type;
 	switch(type)
 		{
 		case GATE_AND:      g->eval_func = &eval_and;      break;
@@ -16,6 +17,11 @@ void bind_gate_function(Gate* g, uint8_t type)
 		case GATE_TRISTATE: g->eval_func = &eval_tristate; break;
 		case GATE_PULLUP:   g->eval_func = &drive_pullup;   break;
 		case GATE_PULLDOWN: g->eval_func = &drive_pulldown; break;
+		case GATE_DFF_P:    g->eval_func = &eval_dff_p;    break;
+		case GATE_DFF_N:    g->eval_func = &eval_dff_n;    break;
+		case GATE_DLATCH:   g->eval_func = &eval_dlatch;   break;
+		case GATE_DFF_AR:   g->eval_func = &eval_dff_ar;   break;
+		case GATE_SRAM:     g->eval_func = &eval_sram;     break;
 		default:            g->eval_func = NULL;           break;
 		}
 

@@ -189,3 +189,63 @@ void drive_pulldown(Gate* g, Breadboard* bb)
 
 	mark_net_dirty(bb, net);
 	}
+
+void eval_dff_p(Gate* g, Breadboard* bb)
+	{
+	uint32_t clk_net = bb->pin_array[g->input_offset];
+	uint32_t d_net = bb->pin_array[g->input_offset + 1];
+	uint8_t clk_phys = bb->net_matrix_physical[clk_net];
+	if (is_high(clk_phys) && is_low(g->last_state))
+		{
+		drive_lh(bb, g->output_net, get_rails(bb, d_net));
+		}
+
+	}
+
+void eval_dff_n(Gate* g, Breadboard* bb)
+	{
+	uint32_t clk_net = bb->pin_array[g->input_offset];
+	uint32_t d_net = bb->pin_array[g->input_offset + 1];
+	uint8_t clk_phys = bb->net_matrix_physical[clk_net];
+	if (is_low(clk_phys) && is_high(g->last_state))
+		{
+		drive_lh(bb, g->output_net, get_rails(bb, d_net));
+		}
+
+	}
+
+void eval_dlatch(Gate* g, Breadboard* bb)
+	{
+	uint32_t en_net = bb->pin_array[g->input_offset];
+	uint32_t d_net = bb->pin_array[g->input_offset + 1];
+	if (is_high(bb->net_matrix_physical[en_net]))
+		{
+		drive_lh(bb, g->output_net, get_rails(bb, d_net));
+		}
+
+	}
+
+void eval_dff_ar(Gate* g, Breadboard* bb)
+	{
+	uint32_t clk_net = bb->pin_array[g->input_offset];
+	uint32_t d_net = bb->pin_array[g->input_offset + 1];
+	uint32_t rst_net = bb->pin_array[g->input_offset + 2];
+	if (is_high(bb->net_matrix_physical[rst_net]))
+		{
+		drive_lh(bb, g->output_net, 0x01);
+		}
+	else if (is_high(bb->net_matrix_physical[clk_net]) && is_low(g->last_state))
+		{
+		drive_lh(bb, g->output_net, get_rails(bb, d_net));
+		}
+
+	}
+
+void eval_sram(Gate* g, Breadboard* bb)
+	{
+	uint8_t s = g->last_state;
+	uint8_t unknown = (uint8_t)(!(s & 0x03u));
+	uint8_t l = (uint8_t)((s & 0x01u) | unknown);
+	uint8_t h = (uint8_t)(((s >> 1) & 0x01u) | unknown);
+	drive_lh(bb, g->output_net, (uint8_t)(l | (h << 1)));
+	}

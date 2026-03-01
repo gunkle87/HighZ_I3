@@ -82,6 +82,27 @@ void step_delta(Breadboard* bb)
 
 	bb->dirty_top = 0;
 
+	for (uint32_t i = 0; i < bb->current_top; i++)
+		{
+		Gate* g = &bb->gate_matrix[bb->current_stack[i]];
+		if (g->type == GATE_DFF_P || g->type == GATE_DFF_N || g->type == GATE_DFF_AR || g->type == GATE_DLATCH)
+			{
+			uint32_t clk_net = bb->pin_array[g->input_offset];
+			g->last_state = bb->net_matrix_physical[clk_net];
+			}
+		else if (g->type == GATE_SRAM)
+			{
+			uint32_t we_net = bb->pin_array[g->input_offset];
+			if (is_high(bb->net_matrix_physical[we_net]))
+				{
+				uint32_t d_net = bb->pin_array[g->input_offset + 1];
+				g->last_state = bb->net_matrix_physical[d_net];
+				}
+
+			}
+
+		}
+
 	bb->current_top = bb->next_top;
 	uint32_t* temp = bb->current_stack;
 	bb->current_stack = bb->next_stack;

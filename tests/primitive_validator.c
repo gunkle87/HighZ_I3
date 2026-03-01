@@ -222,6 +222,100 @@ static int run_pull_case(uint8_t gate_type, const char* gate_name, uint8_t expec
 	return 0;
 	}
 
+static int run_dff_p_case()
+	{
+	Breadboard bb;
+	uint32_t inputs[2] = { 0u, 1u };
+	if (init_breadboard(&bb, 3u, 1u, 2u, 0u) != 0) return 1;
+	bb.gate_matrix[0].output_net = 2u;
+	bind_gate_function(&bb.gate_matrix[0], GATE_DFF_P);
+	link_pins(&bb, 0u, inputs, 2u);
+	bb.net_matrix_physical[0] = STATE_S_LOW;
+	bb.net_matrix_physical[1] = STATE_S_HIGH;
+	bb.current_stack[bb.current_top++] = 0u;
+	step_delta(&bb);
+	bb.net_matrix_physical[0] = STATE_S_HIGH;
+	bb.current_stack[bb.current_top++] = 0u;
+	step_delta(&bb);
+	uint8_t res = (bb.net_matrix_physical[2] == STATE_S_HIGH) ? 0 : 1;
+	destroy_breadboard(&bb);
+	return res;
+	}
+
+static int run_dff_stable_case()
+	{
+	Breadboard bb;
+	uint32_t inputs[2] = { 0u, 1u };
+	if (init_breadboard(&bb, 3u, 1u, 2u, 0u) != 0) return 1;
+	bb.gate_matrix[0].output_net = 2u;
+	bind_gate_function(&bb.gate_matrix[0], GATE_DFF_P);
+	link_pins(&bb, 0u, inputs, 2u);
+	bb.net_matrix_physical[0] = STATE_S_HIGH;
+	bb.net_matrix_physical[1] = STATE_S_LOW;
+	bb.gate_matrix[0].last_state = STATE_S_HIGH;
+	bb.net_matrix_physical[2] = STATE_S_HIGH;
+	bb.current_stack[bb.current_top++] = 0u;
+	step_delta(&bb);
+	uint8_t res = (bb.net_matrix_physical[2] == STATE_S_HIGH) ? 0 : 1;
+	destroy_breadboard(&bb);
+	return res;
+	}
+
+static int run_dff_ar_case()
+	{
+	Breadboard bb;
+	uint32_t inputs[3] = { 0u, 1u, 2u };
+	if (init_breadboard(&bb, 4u, 1u, 3u, 0u) != 0) return 1;
+	bb.gate_matrix[0].output_net = 3u;
+	bind_gate_function(&bb.gate_matrix[0], GATE_DFF_AR);
+	link_pins(&bb, 0u, inputs, 3u);
+	bb.net_matrix_physical[0] = STATE_S_LOW;
+	bb.net_matrix_physical[1] = STATE_S_HIGH;
+	bb.net_matrix_physical[2] = STATE_S_HIGH;
+	bb.current_stack[bb.current_top++] = 0u;
+	step_delta(&bb);
+	uint8_t res = (bb.net_matrix_physical[3] == STATE_S_LOW) ? 0 : 1;
+	destroy_breadboard(&bb);
+	return res;
+	}
+
+static int run_dlatch_case()
+	{
+	Breadboard bb;
+	uint32_t inputs[2] = { 0u, 1u };
+	if (init_breadboard(&bb, 3u, 1u, 2u, 0u) != 0) return 1;
+	bb.gate_matrix[0].output_net = 2u;
+	bind_gate_function(&bb.gate_matrix[0], GATE_DLATCH);
+	link_pins(&bb, 0u, inputs, 2u);
+	bb.net_matrix_physical[0] = STATE_S_HIGH;
+	bb.net_matrix_physical[1] = STATE_S_LOW;
+	bb.current_stack[bb.current_top++] = 0u;
+	step_delta(&bb);
+	uint8_t res = (bb.net_matrix_physical[2] == STATE_S_LOW) ? 0 : 1;
+	destroy_breadboard(&bb);
+	return res;
+	}
+
+static int run_sram_case()
+	{
+	Breadboard bb;
+	uint32_t inputs[2] = { 0u, 1u };
+	if (init_breadboard(&bb, 3u, 1u, 2u, 0u) != 0) return 1;
+	bb.gate_matrix[0].output_net = 2u;
+	bind_gate_function(&bb.gate_matrix[0], GATE_SRAM);
+	link_pins(&bb, 0u, inputs, 2u);
+	bb.net_matrix_physical[0] = STATE_S_HIGH;
+	bb.net_matrix_physical[1] = STATE_S_HIGH;
+	bb.current_stack[bb.current_top++] = 0u;
+	step_delta(&bb);
+	bb.net_matrix_physical[0] = STATE_S_LOW;
+	bb.current_stack[bb.current_top++] = 0u;
+	step_delta(&bb);
+	uint8_t res = (bb.net_matrix_physical[2] == STATE_S_HIGH) ? 0 : 1;
+	destroy_breadboard(&bb);
+	return res;
+	}
+
 int main(void)
 	{
 	GateSpec gates[] =
@@ -288,6 +382,12 @@ int main(void)
 		{
 		fail_count++;
 		}
+
+	if (run_dff_p_case() == 0) pass_count++; else fail_count++;
+	if (run_dff_stable_case() == 0) pass_count++; else fail_count++;
+	if (run_dff_ar_case() == 0) pass_count++; else fail_count++;
+	if (run_dlatch_case() == 0) pass_count++; else fail_count++;
+	if (run_sram_case() == 0) pass_count++; else fail_count++;
 
 	printf("primitive_validator: pass=%u fail=%u total=%u\n", pass_count, fail_count, pass_count + fail_count);
 	return (fail_count == 0u) ? 0 : 1;

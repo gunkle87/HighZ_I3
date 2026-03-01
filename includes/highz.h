@@ -33,7 +33,12 @@ typedef enum GateType
 	GATE_NOT      = 6,
 	GATE_TRISTATE = 7,
 	GATE_PULLUP,
-	GATE_PULLDOWN
+	GATE_PULLDOWN,
+	GATE_DFF_P,
+	GATE_DFF_N,
+	GATE_DLATCH,
+	GATE_DFF_AR,
+	GATE_SRAM
 	} GateType;
 
 struct Breadboard;
@@ -41,6 +46,7 @@ struct Breadboard;
 typedef struct Gate
 	{
 	uint8_t type;
+	uint8_t last_state;
 	uint32_t input_offset;
 	uint32_t input_count;
 	uint32_t output_net;
@@ -84,5 +90,15 @@ void bind_gate_function(Gate* g, uint8_t type);
 int link_pins(Breadboard* bb, uint32_t gate_id, uint32_t* inputs, uint32_t count);
 
 void step_delta(Breadboard* bb);
+
+static inline uint8_t is_high(uint8_t s)
+	{
+	return (uint8_t)((s & 0x02u) && !(s & 0x01u));
+	}
+
+static inline uint8_t is_low(uint8_t s)
+	{
+	return (uint8_t)((s & 0x01u) && !(s & 0x02u));
+	}
 
 #endif

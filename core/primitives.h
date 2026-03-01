@@ -32,4 +32,14 @@ void drive_pullup(Gate* g, Breadboard* bb);
 
 void drive_pulldown(Gate* g, Breadboard* bb);
 
+void eval_dff_p(Gate* g, Breadboard* bb);
+
+void eval_dff_n(Gate* g, Breadboard* bb);
+
+void eval_dlatch(Gate* g, Breadboard* bb);
+
+void eval_dff_ar(Gate* g, Breadboard* bb);
+
+void eval_sram(Gate* g, Breadboard* bb);
+
 #endif

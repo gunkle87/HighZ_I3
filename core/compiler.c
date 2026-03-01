@@ -54,6 +54,7 @@ int init_breadboard(Breadboard* bb, uint32_t net_count, uint32_t gate_count, uin
 	for (uint32_t i = 0; i < gate_count; i++)
 		{
 		bb->gate_matrix[i].last_touch = UINT32_MAX;
+		bb->gate_matrix[i].last_state = STATE_UNINIT;
 		}
 
 	return 0;
