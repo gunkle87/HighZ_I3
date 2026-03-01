@@ -139,10 +139,10 @@ $$\text{Density} = \frac{\text{Total Toggles}}{\text{Gate Count} \times \text{Ve
 To ensure future primitive implementations and integration tools remain consistent, the following logic and mappings are formally defined:
 
 *   **API Reference (Primary Functions)**:
-    - `init_breadboard(...)`: Allocates and initializes the `Breadboard` struct based on net, gate, pin, and adjacency counts.
-    - `bind_gate_function(Gate*, type)`: Binds a gate type to its specific `eval_func` (e.g., `eval_and`).
-    - `link_pins(...)`: Maps input nets to a gate's `pin_array` slice.
-    - `step_delta(Breadboard*)`: Executes a single simulation step (Evaluate, Melt & Resolve, Event Injection).
+    - `int init_breadboard(Breadboard* bb, uint32_t net_count, uint32_t gate_count, uint32_t pin_count, uint32_t adj_count)`: Allocates and initializes the `Breadboard` struct.
+    - `void bind_gate_function(Gate* g, uint8_t type)`: Binds a gate type to its specific `eval_func` (e.g., `eval_and`).
+    - `int link_pins(Breadboard* bb, uint32_t gate_id, uint32_t* inputs, uint32_t count)`: Maps input nets to a gate's `pin_array` slice.
+    - `void step_delta(Breadboard* bb)`: Executes a single simulation step (Evaluate, Melt & Resolve, Event Injection).
 
 *   **Gate Type Mapping**:
     - `0=AND`, `1=OR`, `2=NAND`, `3=NOR`, `4=XOR`, `5=XNOR`, `6=NOT`, `7=TRISTATE`, `8=PULLUP`, `9=PULLDOWN`.
@@ -152,8 +152,14 @@ To ensure future primitive implementations and integration tools remain consiste
     - The engine uses a `net_dirty` bitmask and a `dirty_nets` stack to only process nets that received a drive "vote" during the Evaluate phase. This avoids a full $O(N)$ sweep of the netlist during the Melt & Resolve phase.
 
 *   **Priority Resolution (Resolve_LUT)**:
-    - Strong Low (5) / Strong High (6) / Strong X (7) always override Weak states (1-3).
-    - If both Strong Low and Strong High are driven into the same mailbag simultaneously, the LUT resolves to `STATE_S_X`.
+    - **Strong Overrides**: Strong Low (5), Strong High (6), or Strong X (7) always override Weak states (1-3).
+    - **Strong Contention**: If both Strong Low and Strong High are driven into the same mailbag simultaneously, the LUT resolves to `STATE_S_X`.
+    - **Weak Resolution**: If only weak lanes are driven, the presence of both Weak Low and Weak High results in `STATE_W_X`.
+
+*   **Dual-Rail Bitwise Logic Formulas**:
+    - **XOR**: $res\_h = \oplus H_{in}$, $any\_x = \sum (L_{in} \cdot H_{in})$, $L_{out} = \overline{res\_h} + any\_x$, $H_{out} = res\_h + any\_x$.
+    - **XNOR**: $L_{out} = res\_h + any\_x$, $H_{out} = \overline{res\_h} + any\_x$.
+    - **Tristate**: $en\_true = \overline{en\_l} \cdot en\_h$, $en\_false = en\_l \cdot \overline{en\_h}$. If $en\_true$ drive data; else if $\overline{en\_false}$ drive $S\_X$; else Hi-Z.
 
 ---
 
