@@ -12,7 +12,7 @@ const uint8_t Resolve_LUT[16] =
 static inline uint8_t get_net_nibble(Breadboard* bb, uint32_t net_id)
 	{
 	uint8_t byte = bb->net_matrix[net_id >> 1];
-	return (net_id & 1) ? (byte >> 4) : (byte & 0x0F);
+	return (net_id & 1) ? (byte >> 4) : (byte & MAILBAG_MASK);
 	}
 
 static inline void set_net_nibble(Breadboard* bb, uint32_t net_id, uint8_t val)
@@ -20,11 +20,11 @@ static inline void set_net_nibble(Breadboard* bb, uint32_t net_id, uint8_t val)
 	uint32_t idx = net_id >> 1;
 	if (net_id & 1)
 		{
-		bb->net_matrix[idx] = (bb->net_matrix[idx] & 0x0F) | (val << 4);
+		bb->net_matrix[idx] = (bb->net_matrix[idx] & MAILBAG_MASK) | (val << 4);
 		}
 	else
 		{
-		bb->net_matrix[idx] = (bb->net_matrix[idx] & 0xF0) | (val & 0x0F);
+		bb->net_matrix[idx] = (bb->net_matrix[idx] & (uint8_t)~MAILBAG_MASK) | (val & MAILBAG_MASK);
 		}
 
 	}
@@ -67,7 +67,7 @@ void step_delta(Breadboard* bb)
 		{
 		uint32_t n = bb->dirty_nets[i];
 		uint8_t mailbag = get_net_nibble(bb, n);
-		uint8_t new_state = Resolve_LUT[mailbag & 0x0F];
+		uint8_t new_state = Resolve_LUT[mailbag & MAILBAG_MASK];
 		uint8_t old_state = bb->net_matrix_physical[n];
 
 		if (new_state != old_state)

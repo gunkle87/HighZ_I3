@@ -140,12 +140,6 @@ void eval_not(Gate* g, Breadboard* bb)
 	drive_lh(bb, g->output_net, (uint8_t)(((rails >> 1) & 1) | ((rails & 1) << 1)));
 	}
 
-void eval_buf(Gate* g, Breadboard* bb)
-	{
-	uint8_t rails = get_rails(bb, bb->pin_array[g->input_offset]);
-	drive_lh(bb, g->output_net, rails);
-	}
-
 void eval_tristate(Gate* g, Breadboard* bb)
 	{
 	uint8_t data_rails = get_rails(bb, bb->pin_array[g->input_offset]);
@@ -164,17 +158,7 @@ void eval_tristate(Gate* g, Breadboard* bb)
 
 	}
 
-void eval_vcc(Gate* g, Breadboard* bb)
-	{
-	drive_lh(bb, g->output_net, 0x02);
-	}
-
-void eval_gnd(Gate* g, Breadboard* bb)
-	{
-	drive_lh(bb, g->output_net, 0x01);
-	}
-
-void eval_pullup(Gate* g, Breadboard* bb)
+void drive_pullup(Gate* g, Breadboard* bb)
 	{
 	uint32_t net = g->output_net;
 	uint32_t idx = net >> 1;
@@ -184,13 +168,13 @@ void eval_pullup(Gate* g, Breadboard* bb)
 		}
 	else
 		{
-		bb->net_matrix[idx] |= (LANE_WH & 0x0F);
+		bb->net_matrix[idx] |= (LANE_WH & MAILBAG_MASK);
 		}
 
 	mark_net_dirty(bb, net);
 	}
 
-void eval_pulldown(Gate* g, Breadboard* bb)
+void drive_pulldown(Gate* g, Breadboard* bb)
 	{
 	uint32_t net = g->output_net;
 	uint32_t idx = net >> 1;
@@ -200,7 +184,7 @@ void eval_pulldown(Gate* g, Breadboard* bb)
 		}
 	else
 		{
-		bb->net_matrix[idx] |= (LANE_WL & 0x0F);
+		bb->net_matrix[idx] |= (LANE_WL & MAILBAG_MASK);
 		}
 
 	mark_net_dirty(bb, net);

@@ -3,23 +3,39 @@
 
 #include <stdint.h>
 
-// 4-Lane Drive Strength (Input/Output Nibble)
-#define LANE_SH 0x8 // Strong High
-#define LANE_SL 0x4 // Strong Low
-#define LANE_WH 0x2 // Weak High
-#define LANE_WL 0x1 // Weak Low
+// Drive Strength Lanes
+#define LANE_WL 0x1
+#define LANE_WH 0x2
+#define LANE_SL 0x4
+#define LANE_SH 0x8
+#define MAILBAG_MASK (LANE_WL | LANE_WH | LANE_SL | LANE_SH)
 
-// Physical State Resolution (3-Bit)
-#define STATE_HI_Z   0 // 000
-#define STATE_W_LOW  1 // 001
-#define STATE_W_HIGH 2 // 010
-#define STATE_W_X    3 // 011
-#define STATE_UNINIT 4 // 100 (Cold state)
-#define STATE_S_LOW  5 // 101
-#define STATE_S_HIGH 6 // 110
-#define STATE_S_X    7 // 111 (Fatal)
+typedef enum PhysicalState
+	{
+	STATE_HI_Z   = 0,
+	STATE_W_LOW  = 1,
+	STATE_W_HIGH = 2,
+	STATE_W_X    = 3,
+	STATE_UNINIT = 4,
+	STATE_S_LOW  = 5,
+	STATE_S_HIGH = 6,
+	STATE_S_X    = 7
+	} PhysicalState;
 
-// Forward Declaration
+typedef enum GateType
+	{
+	GATE_AND      = 0,
+	GATE_OR       = 1,
+	GATE_NAND     = 2,
+	GATE_NOR      = 3,
+	GATE_XOR      = 4,
+	GATE_XNOR     = 5,
+	GATE_NOT      = 6,
+	GATE_TRISTATE = 7,
+	GATE_PULLUP,
+	GATE_PULLDOWN
+	} GateType;
+
 struct Breadboard;
 
 typedef struct Gate
@@ -29,13 +45,13 @@ typedef struct Gate
 	uint32_t input_count;
 	uint32_t output_net;
 	uint32_t last_touch;
-	void (*eval_func)(struct Gate*, struct Breadboard*); // Native-Speed Dispatch
+	void (*eval_func)(struct Gate*, struct Breadboard*);
 	} Gate;
 
 typedef struct Breadboard
 	{
-	uint8_t* net_matrix;          // 4-bit Mailbags (SH|SL|WH|WL)
-	uint8_t* net_matrix_physical; // 3-bit Physical States (STATE_*)
+	uint8_t* net_matrix;
+	uint8_t* net_matrix_physical;
 	uint8_t* net_dirty;
 	uint32_t* dirty_nets;
 	uint32_t  dirty_top;
@@ -44,10 +60,10 @@ typedef struct Breadboard
 	Gate* gate_matrix;
 	uint32_t  gate_count;
 
-	uint32_t* pin_array;           // Input pin net IDs
+	uint32_t* pin_array;
 	uint32_t  pin_top;
 	uint32_t  pin_capacity;
-	uint32_t* adj_array;           // Adjacency: Net -> Gates
+	uint32_t* adj_array;
 	uint32_t* net_adj_offsets;
 	uint32_t* net_adj_counts;
 

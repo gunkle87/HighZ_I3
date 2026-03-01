@@ -44,29 +44,29 @@ static uint8_t expected_binary_state(uint8_t gate_type, uint8_t a_state, uint8_t
 	uint8_t raw_h = 0u;
 	switch (gate_type)
 		{
-		case 0:
+		case GATE_AND:
 			out_l = (uint8_t)(al | bl);
 			out_h = (uint8_t)(ah & bh);
 			break;
-		case 1:
-			out_l = (uint8_t)(ah & bh);
-			out_h = (uint8_t)(al | bl);
-			break;
-		case 2:
+		case GATE_OR:
 			out_l = (uint8_t)(al & bl);
 			out_h = (uint8_t)(ah | bh);
 			break;
-		case 3:
+		case GATE_NAND:
+			out_l = (uint8_t)(ah & bh);
+			out_h = (uint8_t)(al | bl);
+			break;
+		case GATE_NOR:
 			out_l = (uint8_t)(ah | bh);
 			out_h = (uint8_t)(al & bl);
 			break;
-		case 4:
+		case GATE_XOR:
 			any_x = (uint8_t)((al & ah) | (bl & bh));
 			raw_h = (uint8_t)(ah ^ bh);
 			out_l = (uint8_t)(((raw_h ? 0u : 1u) | any_x) & 1u);
 			out_h = (uint8_t)((raw_h | any_x) & 1u);
 			break;
-		case 5:
+		case GATE_XNOR:
 			any_x = (uint8_t)((al & ah) | (bl & bh));
 			raw_h = (uint8_t)(ah ^ bh);
 			out_l = (uint8_t)((raw_h | any_x) & 1u);
@@ -162,7 +162,7 @@ static int run_tristate_en_low_case(uint8_t data_state)
 		}
 
 	bb.gate_matrix[0].output_net = 2u;
-	bind_gate_function(&bb.gate_matrix[0], 8u);
+	bind_gate_function(&bb.gate_matrix[0], GATE_TRISTATE);
 	if (link_pins(&bb, 0u, inputs, 2u) != 0)
 		{
 		printf("FAIL link for TRISTATE EN=0 DATA=%s\n", state_name(data_state));
@@ -202,7 +202,7 @@ static int run_pull_case(uint8_t gate_type, const char* gate_name, uint8_t expec
 		}
 
 	bb.gate_matrix[0].output_net = 0u;
-	bind_gate_function(&bb.gate_matrix[0], gate_type);
+	bind_gate_function(&bb.gate_matrix[0], (GateType)gate_type);
 	bb.net_matrix_physical[0] = STATE_HI_Z;
 	bb.current_stack[bb.current_top++] = 0u;
 	step_delta(&bb);
@@ -226,12 +226,12 @@ int main(void)
 	{
 	GateSpec gates[] =
 		{
-		{ "AND", 0u },
-		{ "OR", 2u },
-		{ "XOR", 4u },
-		{ "NAND", 1u },
-		{ "NOR", 3u },
-		{ "XNOR", 5u }
+		{ "AND", GATE_AND },
+		{ "OR", GATE_OR },
+		{ "XOR", GATE_XOR },
+		{ "NAND", GATE_NAND },
+		{ "NOR", GATE_NOR },
+		{ "XNOR", GATE_XNOR }
 		};
 
 	uint8_t states[] = { STATE_S_LOW, STATE_S_HIGH, STATE_S_X, STATE_HI_Z };
@@ -271,7 +271,7 @@ int main(void)
 
 		}
 
-	if (run_pull_case(11u, "PULLUP", STATE_W_HIGH) == 0)
+	if (run_pull_case(GATE_PULLUP, "PULLUP", STATE_W_HIGH) == 0)
 		{
 		pass_count++;
 		}
@@ -280,7 +280,7 @@ int main(void)
 		fail_count++;
 		}
 
-	if (run_pull_case(12u, "PULLDOWN", STATE_W_LOW) == 0)
+	if (run_pull_case(GATE_PULLDOWN, "PULLDOWN", STATE_W_LOW) == 0)
 		{
 		pass_count++;
 		}

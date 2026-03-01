@@ -19,9 +19,9 @@ int main(void)
 	bb.gate_matrix[1].output_net = 1;
 	bb.gate_matrix[2].output_net = 2;
 
-	bind_gate_function(&bb.gate_matrix[0], 6);
-	bind_gate_function(&bb.gate_matrix[1], 6);
-	bind_gate_function(&bb.gate_matrix[2], 6);
+	bind_gate_function(&bb.gate_matrix[0], GATE_NOT);
+	bind_gate_function(&bb.gate_matrix[1], GATE_NOT);
+	bind_gate_function(&bb.gate_matrix[2], GATE_NOT);
 
 	if (link_pins(&bb, 0, gate0_input, 1) != 0)
 		{

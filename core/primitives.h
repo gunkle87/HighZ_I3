@@ -26,16 +26,10 @@ void eval_xnor(Gate* g, Breadboard* bb);
 
 void eval_not(Gate* g, Breadboard* bb);
 
-void eval_buf(Gate* g, Breadboard* bb);
-
 void eval_tristate(Gate* g, Breadboard* bb);
 
-void eval_pullup(Gate* g, Breadboard* bb);
+void drive_pullup(Gate* g, Breadboard* bb);
 
-void eval_pulldown(Gate* g, Breadboard* bb);
-
-void eval_vcc(Gate* g, Breadboard* bb);
-
-void eval_gnd(Gate* g, Breadboard* bb);
+void drive_pulldown(Gate* g, Breadboard* bb);
 
 #endif

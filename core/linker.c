@@ -6,20 +6,17 @@ void bind_gate_function(Gate* g, uint8_t type)
 	{
 	switch(type)
 		{
-		case 0:  g->eval_func = &eval_and;      break;
-		case 1:  g->eval_func = &eval_nand;     break;
-		case 2:  g->eval_func = &eval_or;       break;
-		case 3:  g->eval_func = &eval_nor;      break;
-		case 4:  g->eval_func = &eval_xor;      break;
-		case 5:  g->eval_func = &eval_xnor;     break;
-		case 6:  g->eval_func = &eval_not;      break;
-		case 7:  g->eval_func = &eval_buf;      break;
-		case 8:  g->eval_func = &eval_tristate; break;
-		case 9:  g->eval_func = &eval_vcc;      break;
-		case 10: g->eval_func = &eval_gnd;      break;
-		case 11: g->eval_func = &eval_pullup;   break;
-		case 12: g->eval_func = &eval_pulldown; break;
-		default: g->eval_func = NULL;           break;
+		case GATE_AND:      g->eval_func = &eval_and;      break;
+		case GATE_OR:       g->eval_func = &eval_or;       break;
+		case GATE_NAND:     g->eval_func = &eval_nand;     break;
+		case GATE_NOR:      g->eval_func = &eval_nor;      break;
+		case GATE_XOR:      g->eval_func = &eval_xor;      break;
+		case GATE_XNOR:     g->eval_func = &eval_xnor;     break;
+		case GATE_NOT:      g->eval_func = &eval_not;      break;
+		case GATE_TRISTATE: g->eval_func = &eval_tristate; break;
+		case GATE_PULLUP:   g->eval_func = &drive_pullup;   break;
+		case GATE_PULLDOWN: g->eval_func = &drive_pulldown; break;
+		default:            g->eval_func = NULL;           break;
 		}
 
 	}
