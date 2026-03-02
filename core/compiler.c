@@ -74,8 +74,10 @@ int init_breadboard(Breadboard* bb, uint32_t net_count, uint32_t gate_count, uin
 		{
 		bb->current_stack = (uint32_t*)_aligned_malloc(ALIGN_64(gate_count * sizeof(uint32_t)), 64);
 		bb->next_stack    = (uint32_t*)_aligned_malloc(ALIGN_64(gate_count * sizeof(uint32_t)), 64);
+		bb->gate_region_ids = (uint32_t*)_aligned_malloc(ALIGN_64(gate_count * sizeof(uint32_t)), 64);
 		if (bb->current_stack) memset(bb->current_stack, 0, gate_count * sizeof(uint32_t));
 		if (bb->next_stack)    memset(bb->next_stack,    0, gate_count * sizeof(uint32_t));
+		if (bb->gate_region_ids) memset(bb->gate_region_ids, 0xFF, gate_count * sizeof(uint32_t));
 		}
 
 	if ((net_count > 0 && !bb->net_melt) || 
@@ -86,6 +88,7 @@ int init_breadboard(Breadboard* bb, uint32_t net_count, uint32_t gate_count, uin
 		(adj_count > 0 && !bb->adj_array) || 
 		(gate_count > 0 && !bb->current_stack) || 
 		(gate_count > 0 && !bb->next_stack) || 
+		(gate_count > 0 && !bb->gate_region_ids) ||
 		(net_count > 0 && !bb->dirty_vector))
 		{
 		destroy_breadboard(bb);
@@ -99,6 +102,20 @@ int init_breadboard(Breadboard* bb, uint32_t net_count, uint32_t gate_count, uin
 	bb->current_tick_id = 0;
 	bb->total_delta_cycles = 0;
 	bb->total_gate_evals = 0;
+	bb->fastpath_mode = FASTPATH_OFF;
+	bb->fastpath_boundary_stale = 0;
+	bb->fastpath_region_count = 0;
+	bb->fastpath_region_offsets = NULL;
+	bb->fastpath_region_order = NULL;
+	bb->fastpath_region_queue = NULL;
+	bb->fastpath_region_marks = NULL;
+	bb->fastpath_region_scheduled_counts = NULL;
+	bb->fastpath_region_nonbinary_counts = NULL;
+	bb->fastpath_region_boundary_offsets = NULL;
+	bb->fastpath_region_boundary_nets = NULL;
+	bb->fastpath_net_boundary_offsets = NULL;
+	bb->fastpath_net_boundary_regions = NULL;
+	bb->fastpath_region_queue_top = 0;
 
 	if (bb->net_melt)
 		{
@@ -133,6 +150,17 @@ void destroy_breadboard(Breadboard* bb)
 	if (bb->current_stack)     _aligned_free(bb->current_stack);
 	if (bb->next_stack)        _aligned_free(bb->next_stack);
 	if (bb->dirty_vector)      _aligned_free(bb->dirty_vector);
+	if (bb->gate_region_ids)   _aligned_free(bb->gate_region_ids);
+	if (bb->fastpath_region_offsets) free(bb->fastpath_region_offsets);
+	if (bb->fastpath_region_order)   free(bb->fastpath_region_order);
+	if (bb->fastpath_region_queue)   free(bb->fastpath_region_queue);
+	if (bb->fastpath_region_marks)   free(bb->fastpath_region_marks);
+	if (bb->fastpath_region_scheduled_counts) free(bb->fastpath_region_scheduled_counts);
+	if (bb->fastpath_region_nonbinary_counts) free(bb->fastpath_region_nonbinary_counts);
+	if (bb->fastpath_region_boundary_offsets) free(bb->fastpath_region_boundary_offsets);
+	if (bb->fastpath_region_boundary_nets) free(bb->fastpath_region_boundary_nets);
+	if (bb->fastpath_net_boundary_offsets) free(bb->fastpath_net_boundary_offsets);
+	if (bb->fastpath_net_boundary_regions) free(bb->fastpath_net_boundary_regions);
 	
 	memset(bb, 0, sizeof(Breadboard));
 	}

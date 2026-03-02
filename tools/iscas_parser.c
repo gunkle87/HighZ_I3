@@ -297,6 +297,19 @@ int parse_bench_file(const char* filename, BenchNetlist* netlist)
 
 		}
 
+	if (finalize_fastpath_regions(&netlist->bb) != 0)
+		{
+		fclose(fp);
+		for (uint32_t i = 0; i < state.entry_count; i++)
+			{
+			free(state.entries[i].name);
+			}
+
+		free(state.entries);
+		destroy_netlist(netlist);
+		return -1;
+		}
+
 	fclose(fp);
 	for (uint32_t i = 0; i < state.entry_count; i++)
 		{

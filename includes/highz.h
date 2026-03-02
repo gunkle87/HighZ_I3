@@ -48,6 +48,13 @@ typedef enum GateType
 	GATE_SRAM
 	} GateType;
 
+typedef enum FastPathMode
+	{
+	FASTPATH_OFF = 0,
+	FASTPATH_ON_VERIFY = 1,
+	FASTPATH_ON = 2
+	} FastPathMode;
+
 struct Breadboard;
 
 typedef void (*EvalFunc)(uint32_t gate_id, struct Breadboard* bb);
@@ -106,6 +113,23 @@ typedef struct Breadboard
 	uint64_t  total_delta_cycles;
 	uint64_t  total_gate_evals;
 
+	uint8_t   fastpath_mode;
+	uint8_t   fastpath_boundary_stale;
+	uint8_t   reserved_flags[2];
+	uint32_t  fastpath_region_count;
+	uint32_t* gate_region_ids;
+	uint32_t* fastpath_region_offsets;
+	uint32_t* fastpath_region_order;
+	uint32_t* fastpath_region_queue;
+	uint32_t* fastpath_region_marks;
+	uint32_t* fastpath_region_scheduled_counts;
+	uint32_t* fastpath_region_nonbinary_counts;
+	uint32_t* fastpath_region_boundary_offsets;
+	uint32_t* fastpath_region_boundary_nets;
+	uint32_t* fastpath_net_boundary_offsets;
+	uint32_t* fastpath_net_boundary_regions;
+	uint32_t  fastpath_region_queue_top;
+
 	// Internal Pointers for Monolithic Aligned Blocks (for free() only)
 	void*     gate_hot_block;
 	} Breadboard;
@@ -119,6 +143,10 @@ void bind_gate_function(Breadboard* bb, uint32_t gate_id, uint8_t type);
 int link_pins(Breadboard* bb, uint32_t gate_id, uint32_t* inputs, uint32_t count);
 
 void step_delta(Breadboard* bb);
+
+int finalize_fastpath_regions(Breadboard* bb);
+
+void set_fastpath_mode(Breadboard* bb, uint8_t mode);
 
 static inline uint8_t is_high(uint8_t s)
 	{

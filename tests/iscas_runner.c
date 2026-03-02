@@ -7,7 +7,11 @@
 #include "../includes/highz.h"
 #include "../tools/iscas_parser.h"
 
-#define CURRENT_PHASE "PHASE_3_BIT_VECTORING"
+typedef struct RunConfig
+	{
+	uint8_t mode;
+	const char* phase_label;
+	} RunConfig;
 
 typedef struct BenchmarkTelemetry
 	{
@@ -68,7 +72,73 @@ static int compare_doubles(const void* a, const void* b)
 	return 0;
 	}
 
-static void ensure_phase_header(const char* log_path)
+static const char* phase_label_for_mode(uint8_t mode)
+	{
+	if (mode == FASTPATH_ON || mode == FASTPATH_ON_VERIFY)
+		{
+		return "PHASE_5_COMB_FASTPATH_MVP";
+		}
+
+	return "PHASE_4_WORK_REDUCTION";
+	}
+
+static uint8_t parse_fastpath_mode(const char* token)
+	{
+	if (!token)
+		{
+		return FASTPATH_OFF;
+		}
+
+	if (_stricmp(token, "off") == 0)
+		{
+		return FASTPATH_OFF;
+		}
+
+	if (_stricmp(token, "on") == 0)
+		{
+		return FASTPATH_ON;
+		}
+
+	if (_stricmp(token, "verify") == 0)
+		{
+		return FASTPATH_ON_VERIFY;
+		}
+
+	return FASTPATH_OFF;
+	}
+
+static RunConfig resolve_run_config(int argc, char** argv)
+	{
+	RunConfig cfg;
+	cfg.mode = FASTPATH_OFF;
+	cfg.phase_label = phase_label_for_mode(cfg.mode);
+
+	for (int i = 2; i < argc; i++)
+		{
+		const char* arg = argv[i];
+		if (strncmp(arg, "--fastpath=", 11) == 0)
+			{
+			cfg.mode = parse_fastpath_mode(arg + 11);
+			cfg.phase_label = phase_label_for_mode(cfg.mode);
+			}
+
+		}
+
+	if (cfg.mode == FASTPATH_OFF)
+		{
+		const char* env = getenv("HIGHZ_FASTPATH_MODE");
+		if (env && env[0] != '\0')
+			{
+			cfg.mode = parse_fastpath_mode(env);
+			cfg.phase_label = phase_label_for_mode(cfg.mode);
+			}
+
+		}
+
+	return cfg;
+	}
+
+static void ensure_phase_header(const char* log_path, const char* phase_label)
 	{
 	FILE* fp = fopen(log_path, "r");
 	char last_header[256] = {0};
@@ -105,7 +175,7 @@ static void ensure_phase_header(const char* log_path)
 		fclose(fp);
 		}
 
-	if (strcmp(last_header, CURRENT_PHASE) != 0)
+	if (strcmp(last_header, phase_label) != 0)
 		{
 		FILE* log = fopen(log_path, "a");
 		if (log)
@@ -115,7 +185,7 @@ static void ensure_phase_header(const char* log_path)
 			char time_str[64];
 			strftime(time_str, sizeof(time_str), "%m/%d/%Y, %I:%M %p", t);
 			
-			fprintf(log, "\n## %s (%s)\n", CURRENT_PHASE, time_str);
+			fprintf(log, "\n## %s (%s)\n", phase_label, time_str);
 			fprintf(log, "| File | Gates | GEPS | Delta (%%) | ICF | Delta (%%) | AvgDelta | AvgEvents | pMin (us) | p50 (us) | p95 (us) | p99 (us) | pMax (us) |\n");
 			fprintf(log, "| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |\n");
 			fclose(log);
@@ -250,19 +320,106 @@ static void calculate_static_metrics(BenchNetlist* netlist, BenchmarkTelemetry* 
 	free(net_levels);
 	}
 
+static void apply_primary_inputs(BenchNetlist* netlist, const uint8_t* pi_values)
+	{
+	for (uint32_t i = 0; i < netlist->pi_count; i++)
+		{
+		uint32_t nid = netlist->pi_nets[i];
+		uint8_t val = pi_values[i];
+		if (netlist->bb.net_melt[nid].physical != val)
+			{
+			netlist->bb.net_melt[nid].physical = val;
+			trigger_net(&netlist->bb, nid);
+			}
+
+		}
+	}
+
+static void run_clock_if_needed(BenchNetlist* netlist)
+	{
+	if (!netlist->has_sequential)
+		{
+		return;
+		}
+
+	uint32_t nid = netlist->global_clk_net;
+	netlist->bb.net_melt[nid].physical = STATE_S_HIGH;
+	trigger_net(&netlist->bb, nid);
+	while (netlist->bb.current_top > 0)
+		{
+		step_delta(&netlist->bb);
+		}
+
+	netlist->bb.net_melt[nid].physical = STATE_S_LOW;
+	trigger_net(&netlist->bb, nid);
+	}
+
+static void run_until_quiescent(BenchNetlist* netlist)
+	{
+	while (netlist->bb.current_top > 0)
+		{
+		step_delta(&netlist->bb);
+		}
+	}
+
+static int compare_outputs(BenchNetlist* ref, BenchNetlist* dut, FILE* diag, int vector_idx)
+	{
+	uint32_t mismatch_count = 0;
+	uint32_t max_report = 16;
+	for (uint32_t i = 0; i < ref->po_count; i++)
+		{
+		uint32_t net_ref = ref->po_nets[i];
+		uint32_t net_dut = dut->po_nets[i];
+		uint8_t v_ref = ref->bb.net_melt[net_ref].physical;
+		uint8_t v_dut = dut->bb.net_melt[net_dut].physical;
+		if (v_ref != v_dut)
+			{
+			if (mismatch_count < max_report)
+				{
+				fprintf(diag, "vector=%d po_idx=%u net_ref=%u net_dut=%u expected=%u actual=%u\n",
+					vector_idx, i, net_ref, net_dut, v_ref, v_dut);
+				}
+
+			mismatch_count++;
+			}
+
+		}
+
+	return (mismatch_count == 0) ? 0 : (int)mismatch_count;
+	}
+
 int main(int argc, char** argv)
 	{
 	if (argc < 2)
 		{
-		printf("Usage: %s <benchmark.bench>\n", argv[0]);
+		printf("Usage: %s <benchmark.bench> [--fastpath=off|verify|on]\n", argv[0]);
 		return 1;
 		}
+
+	RunConfig run_cfg = resolve_run_config(argc, argv);
 
 	BenchNetlist netlist;
 	if (parse_bench_file(argv[1], &netlist) != 0)
 		{
 		printf("Error: Failed to parse %s\n", argv[1]);
 		return 1;
+		}
+
+	set_fastpath_mode(&netlist.bb, run_cfg.mode);
+
+	BenchNetlist ref_netlist;
+	int verify_enabled = (run_cfg.mode == FASTPATH_ON_VERIFY);
+	memset(&ref_netlist, 0, sizeof(ref_netlist));
+	if (verify_enabled)
+		{
+		if (parse_bench_file(argv[1], &ref_netlist) != 0)
+			{
+			printf("Error: Failed to parse reference netlist %s\n", argv[1]);
+			destroy_netlist(&netlist);
+			return 1;
+			}
+
+		set_fastpath_mode(&ref_netlist.bb, FASTPATH_OFF);
 		}
 
 	BenchmarkTelemetry tel;
@@ -273,10 +430,51 @@ int main(int argc, char** argv)
 	const int num_vectors = 10000;
 	tel.total_events = 0;
 	double* vector_durations = malloc(num_vectors * sizeof(double));
+	uint8_t* pi_values = malloc(netlist.pi_count * sizeof(uint8_t));
+	FILE* verify_diag = NULL;
+	int verify_mismatch = 0;
+	int verify_vector = -1;
+	
+	if (!vector_durations || !pi_values)
+		{
+		printf("Error: Allocation failure during benchmark setup.\n");
+		free(vector_durations);
+		free(pi_values);
+		if (verify_enabled) destroy_netlist(&ref_netlist);
+		destroy_netlist(&netlist);
+		return 1;
+		}
+
+	if (verify_enabled)
+		{
+		verify_diag = fopen("tests/fastpath_verify_mismatch.log", "w");
+		if (!verify_diag)
+			{
+			printf("Error: Failed to open tests/fastpath_verify_mismatch.log for writing.\n");
+			free(vector_durations);
+			free(pi_values);
+			destroy_netlist(&ref_netlist);
+			destroy_netlist(&netlist);
+			return 1;
+			}
+
+		fprintf(verify_diag, "# FASTPATH_ON_VERIFY diagnostics for %s\n", argv[1]);
+		}
 	
 	srand(42);
 
 	uint8_t* prev_states = malloc(netlist.bb.net_count * sizeof(uint8_t));
+	if (!prev_states)
+		{
+		printf("Error: Allocation failure for previous state tracking.\n");
+		free(vector_durations);
+		free(pi_values);
+		if (verify_diag) fclose(verify_diag);
+		if (verify_enabled) destroy_netlist(&ref_netlist);
+		destroy_netlist(&netlist);
+		return 1;
+		}
+
 	for (uint32_t i = 0; i < netlist.bb.net_count; i++)
 		{
 		prev_states[i] = netlist.bb.net_melt[i].physical;
@@ -293,33 +491,32 @@ int main(int argc, char** argv)
 
 		for (uint32_t i = 0; i < netlist.pi_count; i++)
 			{
-			uint32_t nid = netlist.pi_nets[i];
-			uint8_t val = (rand() % 2) ? STATE_S_HIGH : STATE_S_LOW;
-			if (netlist.bb.net_melt[nid].physical != val)
-				{
-				netlist.bb.net_melt[nid].physical = val;
-				trigger_net(&netlist.bb, nid);
-				}
-
+			pi_values[i] = (rand() % 2) ? STATE_S_HIGH : STATE_S_LOW;
 			}
 
-		if (netlist.has_sequential)
+		apply_primary_inputs(&netlist, pi_values);
+		if (verify_enabled)
 			{
-			uint32_t nid = netlist.global_clk_net;
-			netlist.bb.net_melt[nid].physical = STATE_S_HIGH;
-			trigger_net(&netlist.bb, nid);
-			while (netlist.bb.current_top > 0)
-				{
-				step_delta(&netlist.bb);
-				}
-
-			netlist.bb.net_melt[nid].physical = STATE_S_LOW;
-			trigger_net(&netlist.bb, nid);
+			apply_primary_inputs(&ref_netlist, pi_values);
 			}
 
-		while (netlist.bb.current_top > 0)
+		run_clock_if_needed(&netlist);
+		if (verify_enabled)
 			{
-			step_delta(&netlist.bb);
+			run_clock_if_needed(&ref_netlist);
+			}
+
+		run_until_quiescent(&netlist);
+		if (verify_enabled)
+			{
+			run_until_quiescent(&ref_netlist);
+			verify_mismatch = compare_outputs(&ref_netlist, &netlist, verify_diag, v);
+			if (verify_mismatch != 0)
+				{
+				verify_vector = v;
+				break;
+				}
+
 			}
 
 		QueryPerformanceCounter(&v_end);
@@ -336,6 +533,31 @@ int main(int argc, char** argv)
 
 			}
 
+		}
+
+	if (verify_diag)
+		{
+		if (verify_mismatch == 0)
+			{
+			fprintf(verify_diag, "PASS: no mismatches across %d vectors\n", num_vectors);
+			}
+		else
+			{
+			fprintf(verify_diag, "FAIL: mismatch_count=%d first_vector=%d\n", verify_mismatch, verify_vector);
+			}
+
+		fclose(verify_diag);
+		}
+
+	if (verify_mismatch != 0)
+		{
+		printf("FASTPATH_ON_VERIFY mismatch at vector %d. See tests/fastpath_verify_mismatch.log\n", verify_vector);
+		free(vector_durations);
+		free(pi_values);
+		free(prev_states);
+		if (verify_enabled) destroy_netlist(&ref_netlist);
+		destroy_netlist(&netlist);
+		return 2;
 		}
 
 	QueryPerformanceCounter(&end);
@@ -384,8 +606,9 @@ int main(int argc, char** argv)
 	printf("GEPS: %.2e (Delta: %+.2f%%), Efficiency: %.2e\n", tel.geps, tel.delta_geps_pct, tel.efficiency);
 	printf("Percentiles (us): pMin=%.2f, p50=%.2f, p95=%.2f, p99=%.2f, pMax=%.2f\n", tel.pMin, tel.p50, tel.p95, tel.p99, tel.pMax);
 	printf("RSS: %ldKB\n", tel.max_rss_kb);
+	printf("FastPath Mode: %s\n", run_cfg.mode == FASTPATH_OFF ? "OFF" : (run_cfg.mode == FASTPATH_ON ? "ON" : "ON_VERIFY"));
 
-	ensure_phase_header("tests/bench_history.log");
+	ensure_phase_header("tests/bench_history.log", run_cfg.phase_label);
 
 	FILE* log = fopen("tests/bench_history.log", "a");
 	if (log)
@@ -402,7 +625,9 @@ int main(int argc, char** argv)
 		}
 
 	free(vector_durations);
+	free(pi_values);
 	free(prev_states);
+	if (verify_enabled) destroy_netlist(&ref_netlist);
 	destroy_netlist(&netlist);
 	return 0;
 	}
