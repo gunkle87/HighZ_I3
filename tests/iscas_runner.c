@@ -209,8 +209,6 @@ int main(int argc, char** argv)
 	load_baseline(argv[1], &tel);
 
 	const int num_vectors = 10000;
-	unsigned long long total_evaluations = 0;
-	unsigned long long total_deltas = 0;
 	tel.total_events = 0;
 	double* vector_durations = malloc(num_vectors * sizeof(double));
 	
@@ -247,8 +245,6 @@ int main(int argc, char** argv)
 			trigger_net(&netlist.bb, nid);
 			while (netlist.bb.current_top > 0)
 				{
-				total_evaluations += netlist.bb.current_top;
-				total_deltas++;
 				step_delta(&netlist.bb);
 				}
 
@@ -258,8 +254,6 @@ int main(int argc, char** argv)
 
 		while (netlist.bb.current_top > 0)
 			{
-			total_evaluations += netlist.bb.current_top;
-			total_deltas++;
 			step_delta(&netlist.bb);
 			}
 
@@ -280,6 +274,7 @@ int main(int argc, char** argv)
 
 	QueryPerformanceCounter(&end);
 	tel.total_time_sec = (double)(end.QuadPart - start.QuadPart) / freq.QuadPart;
+	double total_ns = tel.total_time_sec * 1.0e9;
 
 	PROCESS_MEMORY_COUNTERS pmc;
 	if (GetProcessMemoryInfo(GetCurrentProcess(), &pmc, sizeof(pmc)))
@@ -289,12 +284,12 @@ int main(int argc, char** argv)
 
 	if (tel.total_time_sec <= 0) tel.total_time_sec = 0.000001;
 
-	tel.geps = (double)total_evaluations / tel.total_time_sec;
-	tel.efficiency = (double)total_evaluations / tel.total_time_sec;
+	tel.geps = (double)netlist.bb.total_gate_evals / tel.total_time_sec;
+	tel.efficiency = (double)netlist.bb.total_gate_evals / tel.total_time_sec;
 	tel.event_density = tel.gate_count > 0 ? (double)tel.total_events / ((double)tel.gate_count * num_vectors) : 0;
 	tel.latency_us = (tel.total_time_sec / num_vectors) * 1000000.0;
-	tel.avg_convergence = (double)total_deltas / num_vectors;
-	tel.internal_cost_ns = (tel.total_time_sec * 1.0e9) / (double)total_evaluations;
+	tel.avg_convergence = (double)netlist.bb.total_delta_cycles / num_vectors;
+	tel.internal_cost_ns = (tel.total_time_sec * 1.0e9) / (double)netlist.bb.total_gate_evals;
 
 	if (tel.baseline_geps > 0)
 		{
@@ -316,8 +311,11 @@ int main(int argc, char** argv)
 	printf("Benchmark: %s\n", argv[1]);
 	printf("Gates: %u, Nets: %u, FFs: %u\n", tel.gate_count, tel.net_count, tel.ff_count);
 	printf("Logic Depth: %u, Latency: %.2fus/vector\n", tel.logic_depth, tel.latency_us);
+	printf("Logical Latency: %.2f (Total Delta Cycles)\n", (double)netlist.bb.total_delta_cycles / num_vectors);
+	printf("Event Count: %.2f (Total Gates Evaluated)\n", (double)netlist.bb.total_gate_evals / num_vectors);
+	printf("CPU Latency: %.2f (Nanoseconds)\n", total_ns / num_vectors);
+	printf("Refined ICF: %.2fns/eval (Delta: %+.2f%%)\n", tel.internal_cost_ns, tel.delta_icf_pct);
 	printf("GEPS: %.2e (Delta: %+.2f%%), Efficiency: %.2e\n", tel.geps, tel.delta_geps_pct, tel.efficiency);
-	printf("ICF: %.2fns/eval (Delta: %+.2f%%), Event Density: %.4f\n", tel.internal_cost_ns, tel.delta_icf_pct, tel.event_density);
 	printf("Percentiles (us): pMin=%.2f, p50=%.2f, p95=%.2f, p99=%.2f, pMax=%.2f\n", tel.pMin, tel.p50, tel.p95, tel.p99, tel.pMax);
 	printf("RSS: %ldKB\n", tel.max_rss_kb);
 
@@ -328,8 +326,9 @@ int main(int argc, char** argv)
 		if (!filename) filename = strrchr(argv[1], '\\');
 		filename = filename ? filename + 1 : argv[1];
 
-		fprintf(log, "| %s | %u | %.2e | %+.2f%% | %.2f | %+.2f%% | %.2f | %.2f | %.2f | %.2f | %.2f |\n", 
+		fprintf(log, "| %s | %u | %.2e | %+.2f%% | %.2f | %+.2f%% | %.2f | %.2f | %.2f | %.2f | %.2f | %.2f | %.2f |\n", 
 				filename, tel.gate_count, tel.geps, tel.delta_geps_pct, tel.internal_cost_ns, tel.delta_icf_pct, 
+				(double)netlist.bb.total_delta_cycles / num_vectors, (double)netlist.bb.total_gate_evals / num_vectors,
 				tel.pMin, tel.p50, tel.p95, tel.p99, tel.pMax);
 		fclose(log);
 		}

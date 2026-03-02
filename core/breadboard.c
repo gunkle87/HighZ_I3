@@ -53,6 +53,9 @@ static inline void trigger_events(Breadboard* bb, uint32_t net_id)
 
 void step_delta(Breadboard* bb)
 	{
+	bb->total_delta_cycles++;
+	bb->total_gate_evals += bb->current_top;
+
 	for (uint32_t i = 0; i < bb->current_top; i++)
 		{
 		Gate* g = &bb->gate_matrix[bb->current_stack[i]];

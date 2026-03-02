@@ -79,6 +79,9 @@ typedef struct Breadboard
 	uint32_t  next_top;
 
 	uint32_t  current_tick_id;
+
+	uint64_t  total_delta_cycles;
+	uint64_t  total_gate_evals;
 	} Breadboard;
 
 int init_breadboard(Breadboard* bb, uint32_t net_count, uint32_t gate_count, uint32_t pin_count, uint32_t adj_count);

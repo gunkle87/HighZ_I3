@@ -1,287 +1,149 @@
-# **HighZ Engine — API, Internal Structures & Resolution Logic**
+# HighZ Engine — API, Technical Specification & Logic
 
-# **1. API Reference (Human-Readable Format)**
-
-Below are the primary public-facing APIs used to construct, configure, and execute a HighZ simulation.
-Each entry lists:
-
-* **Return Type**
-* **Parameters**
-* **What it does**
-* **Example Use Case**
+This document serves as the **Technical Specification** for the HighZ Logic Engine. It defines the fusion of physical electrical simulation with high-performance bitwise digital evaluation, detailing the APIs, internal logic models, and simulation algorithms.
 
 ---
 
-## **`init_breadboard`**
+### **1. API Reference**
 
-**Return Type:** `int`
-**Signature:** `init_breadboard(Breadboard* bb, uint32_t net_count, uint32_t gate_count, uint32_t pin_count, uint32_t adj_count)`
+The following primary public-facing APIs are used to construct, configure, and execute a HighZ simulation.
 
-**Description:**
-Initializes all memory required for a simulation, including:
-
-* `net_matrix` (4-bit drive accumulator)
-* `net_matrix_physical` (3-bit resolved states)
-* `gate_matrix`
-* `pin_array`
-* `adj_array`
-* Internal scheduling stacks and bitmasks
-
-Returns `0` on success, non-zero on failure (allocation or size mismatch).
-
-**Example Use Case:**
-Allocate a simulation environment for a 5k-gate combinational design:
-
+#### **`init_breadboard`**
+* **Return Type:** `int`
+* **Signature:** `init_breadboard(Breadboard* bb, uint32_t net_count, uint32_t gate_count, uint32_t pin_count, uint32_t adj_count)`
+* **Description:** Initializes all memory required for a simulation, including the Mailbag, physical states, gate matrices, and internal scheduling stacks.
+* **Example:**
 ```c
 Breadboard bb;
 init_breadboard(&bb, 8000, 5000, 12000, 16000);
 ```
 
----
+#### **`destroy_breadboard`**
+* **Return Type:** `void`
+* **Signature:** `destroy_breadboard(Breadboard* bb)`
+* **Description:** Frees every structure created during initialization.
 
-## **`destroy_breadboard`**
+#### **`bind_gate_function`**
+* **Return Type:** `void`
+* **Signature:** `bind_gate_function(Gate* g, uint8_t type)`
+* **Description:** Assigns the correct evaluator function to a gate based on its `type` ID (e.g., AND, XOR, DFF).
 
-**Return Type:** `void`
-**Signature:** `destroy_breadboard(Breadboard* bb)`
+#### **`link_pins`**
+* **Return Type:** `int`
+* **Signature:** `link_pins(Breadboard* bb, uint32_t gate_id, uint32_t* inputs, uint32_t count)`
+* **Description:** Maps a gate’s input pins to physical net IDs in the `pin_array`.
 
-**Description:**
-Frees every structure created during initialization. Safe to call after any simulation run.
-
-**Example Use Case:**
-
-```c
-destroy_breadboard(&bb);
-```
-
----
-
-## **`bind_gate_function`**
-
-**Return Type:** `void`
-**Signature:** `bind_gate_function(Gate* g, uint8_t type)`
-
-**Description:**
-Assigns the correct evaluator function to a gate based on its `type` ID.
-The function pointer determines which primitive (AND, XOR, DFF, etc.) evaluates the gate during the delta cycle.
-
-**Example Use Case:**
-
-```c
-Gate* g = &bb.gate_matrix[i];
-bind_gate_function(g, GATE_XOR);
-```
+#### **`step_delta`**
+* **Return Type:** `void`
+* **Signature:** `step_delta(Breadboard* bb)`
+* **Description:** Executes one full **delta cycle** (Evaluate, Melt & Resolve, Event Injection).
 
 ---
 
-## **`link_pins`**
+### **2. The Dual-Layer State Model**
 
-**Return Type:** `int`
-**Signature:** `link_pins(Breadboard* bb, uint32_t gate_id, uint32_t* inputs, uint32_t count)`
+HighZ operates on two distinct data representations to balance complex physics with raw execution speed.
 
-**Description:**
-Maps a gate’s input pins to physical net IDs.
-This populates the `pin_array`, which allows constant-time lookup during evaluation.
+#### **A. The 4-Bit "Mailbag" (Drive Strength)**
+Located in `net_matrix`, this is a 4-lane accumulation field used during the **Melt Phase**.
+* **Bit 0 (LANE_WL - 0x1):** Weak Low (e.g., Pull-down resistor).
+* **Bit 1 (LANE_WH - 0x2):** Weak High (e.g., Pull-up resistor).
+* **Bit 2 (LANE_SL - 0x4):** Strong Low (e.g., Active Gate output/GND).
+* **Bit 3 (LANE_SH - 0x8):** Strong High (e.g., Active Gate output/VCC).
 
-Returns `0` on success.
+**Mechanics:** Multiple gates can OR their 4-bit "votes" into this nibble simultaneously without locking. This allows for natural electrical contention modeling (e.g., a strong driver fighting a weak pull-up) without the overhead of mutexes or atomic operations.
 
-**Example Use Case:**
-
-```c
-uint32_t ins[2] = { netA, netB };
-link_pins(&bb, gate_id, ins, 2);
-```
-
----
-
-## **`step_delta`**
-
-**Return Type:** `void`
-**Signature:** `step_delta(Breadboard* bb)`
-
-**Description:**
-Executes one full **delta cycle**:
-
-1. Evaluates all currently scheduled gates
-2. Accumulates their drive strengths into `net_matrix`
-3. Resolves dirty nets via the `Resolve_LUT`
-4. Schedules downstream gates
-5. Swaps the event stacks for the next iteration
-
-This is the core advancement function of the entire engine.
-
-**Example Use Case:**
-
-```c
-for (int i = 0; i < 20; i++)
-    step_delta(&bb);
-```
+#### **B. The 3-Bit "Physical State" (Resolved Value)**
+Located in `net_matrix_physical`, this is the final "settled" state of a net after the Melt Phase, used as the stable input for the next cycle.
+* **STATE_HI_Z (0):** Floating/High Impedance.
+* **STATE_W_LOW (1) / STATE_W_HIGH (2) / STATE_W_X (3):** Weakly driven states.
+* **STATE_UNINIT (4):** Power-on default.
+* **STATE_S_LOW (5) / STATE_S_HIGH (6) / STATE_S_X (7):** Strongly driven states.
 
 ---
 
-# **2. Gate Type Mapping**
+### **3. Dual-Rail Bitwise Implementation**
 
-These IDs are compiled into the engine and used by the linker to select evaluation primitives:
+To eliminate slow "if/else" branching, gate evaluation uses **Dual-Rail Math**. Every 3-bit physical state is transformed into two bits: **L (Low-Rail)** and **H (High-Rail)**.
 
-| ID | Gate Type            |
-| -- | -------------------- |
-| 0  | AND                  |
-| 1  | OR                   |
-| 2  | NAND                 |
-| 3  | NOR                  |
-| 4  | XOR                  |
-| 5  | XNOR                 |
-| 6  | NOT                  |
-| 7  | TRISTATE             |
-| 8  | PULLUP               |
-| 9  | PULLDOWN             |
-| 10 | DFF_P (posedge)      |
-| 11 | DFF_N (negedge)      |
-| 12 | DLATCH               |
-| 13 | DFF_AR (async reset) |
-| 14 | SRAM cell            |
-
-**How this is used:**
-The integer is stored in each `Gate` struct.
-`bind_gate_function()` switches on this ID to assign the correct evaluation function pointer.
-
----
-
-# **3. Dirty Net and Melt-Phase Implementation**
-
-The HighZ engine uses an **event-driven melt phase** to resolve net contention efficiently.
-
-## **`net_dirty` (byte-array bitmask)**
-
-* A 1-bit flag per net
-* Tracks whether a net has already been added to `dirty_nets`
-* Prevents duplicate pushes during the same delta cycle
-* Ensures melt-phase resolution scales with *actual activity*, not total net count
-
-## **`dirty_nets` (stack of net IDs)**
-
-* A push-only list of nets that were driven this cycle
-* Consumed during resolution in FIFO or LIFO order
-* Ensures only touched nets are processed
-
----
-
-## **Melt & Resolve Algorithm (Simplified):**
-
-1. **Gate evaluation:**
-   Each active gate ORs its 4-lane “vote” into `net_matrix[net]`.
-
-2. **Dirty net recorded:**
-   If this is the first write this cycle, push net → `dirty_nets`.
-
-3. **Resolve pass:**
-   For each entry in `dirty_nets`:
-
-   * Look up the 4-bit Mailbag value
-   * Pass it into the 16-entry `Resolve_LUT`
-   * Update `net_matrix_physical`
-   * If physical state changed → enqueue downstream gates
-   * Clear Mailbag + dirty flag
-
----
-
-# **4. Resolve_LUT — 16-Entry Priority Table**
-
-The LUT takes a 4-bit lane mask:
-
-```
-[SH SL WH WL]
-```
-
-It maps directly to a final 3-bit physical state.
-
-## **Priority Rules (Human-Readable)**
-
-### **1. Strong beats Weak**
-
-If **SL** or **SH** is set:
-
-* Weak lanes are ignored
-* Output is strong Low, strong High, or strong X
-
-### **2. Strong Contention**
-
-If **SL = 1** *and* **SH = 1**:
-
-* Output is `STATE_S_X`
-
-### **3. Weak Resolution**
-
-If only **WL**/**WH** bits are set:
-
-* One → weak Low or weak High
-* Both → `STATE_W_X`
-
-### **4. No Drive**
-
-If mask is `0000`:
-
-* Output is `STATE_HI_Z`
-
-This LUT makes resolution **branch-free** and constant-time.
-
----
-
-# **5. Dual-Rail Bitwise Logic (Readable Format)**
-
-Every physical logic state is converted into two rails:
-
-| State    | L | H |
-| -------- | - | - |
-| Logic 0  | 1 | 0 |
-| Logic 1  | 0 | 1 |
+| Physical State | L | H |
+| :--- | :--- | :--- |
+| Logic 0 | 1 | 0 |
+| Logic 1 | 0 | 1 |
 | X / Hi-Z | 1 | 1 |
 
-This allows branch-free gate evaluation using only bitwise math.
+#### **Advantage: Branch-Free Execution**
+By mapping logic to these two rails, the CPU can calculate complex 7-state logic using only three or four clock cycles of bitwise math. This keeps the CPU's execution pipeline full and avoids the significant performance penalty of branch mispredictions.
+
+#### **Gate Primitive Formulas:**
+* **AND:** $L_{out} = \sum L_{in} \text{ (OR)}$, $H_{out} = \prod H_{in} \text{ (AND)}$.
+* **OR:** $L_{out} = \prod L_{in} \text{ (AND)}$, $H_{out} = \sum H_{in} \text{ (OR)}$.
+* **XOR:** 
+  1. $res\_h = \oplus H_{in}$ (XOR of all high rails)
+  2. $any\_x = \sum (L_{in} \cdot H_{in})$ (Detect any X input)
+  3. $L_{out} = \overline{res\_h} + any\_x$, $H_{out} = res\_h + any\_x$.
+* **XNOR:** $L_{out} = res\_h + any\_x$, $H_{out} = \overline{res\_h} + any\_x$.
+* **Tristate:** 
+  1. $en\_true = \overline{en\_l} \cdot en\_h$ (Enable is Logic 1)
+  2. $en\_false = en\_l \cdot \overline{en\_h}$ (Enable is Logic 0)
+  3. `if (en_true) drive(data_rails); else if (!en_false) drive(S_X); else drive(Hi-Z);`
 
 ---
 
-## **XOR (Dual-Rail)**
+### **4. The execution Pipeline (step_delta)**
 
-**Goal:** True if an odd number of inputs are 1.
+The simulation advances in discrete "Delta" steps via the `step_delta` loop:
 
-Steps:
+1. **Evaluate:** Every gate in `current_stack` reads its input nets (from `net_matrix_physical`), performs Dual-Rail math, and drives its 4-bit result into the target net's `net_matrix` (Mailbag).
+2. **Melt & Resolve:** The system iterates through "dirty" nets. The 4-bit Mailbag is passed through the `Resolve_LUT` to determine the new 3-bit Physical State.
+3. **Event Injection:** If the Physical State changed, all downstream gates (found via `adj_array`) are pushed to `next_stack`.
+4. **Swap:** `next_stack` becomes `current_stack`, and the cycle repeats.
 
-1. `res_h = XOR(all high rails)`
-2. `any_x = OR(input_is_x)`
-3. Outputs:
+#### **Determinism via Double-Buffering**
+The use of `current_stack` and `next_stack` ensures that all gates within a single delta step see the exact same "snapshot" of the physical world. No gate can see the output of another gate evaluated in the same delta, preventing race conditions and ensuring 100% deterministic simulation.
 
-   * `L = (!res_h | any_x)`
-   * `H = (res_h | any_x)`
-
-**Meaning:**
-If any input is unknown, both rails set → output becomes X.
-
----
-
-## **XNOR**
-
-Exact opposite of XOR.
-
-* `L = (res_h | any_x)`
-* `H = (!res_h | any_x)`
+#### **Gate Deduplication**
+The engine uses a `current_tick_id` and a `last_touch` field in each `Gate` struct. If multiple nets driving a gate change in the same delta, the gate is only pushed to the `next_stack` once, eliminating redundant evaluations and significantly lowering the Internal Cost Factor (ICF).
 
 ---
 
-## **Tristate**
+### **5. Melt-Phase & Resolution Logic**
 
-Enable input is dual-rail:
+#### **Dirty Net Tracking**
+To avoid $O(N)$ sweeps of the netlist, the engine uses a `net_dirty` bitmask and a `dirty_nets` stack. Only nets that received a drive "vote" during the Evaluate phase are processed during Resolution. The bitmask ensures each net is only added to the `dirty_nets` stack once per cycle.
 
-* **Enable = 1:** Drive data rails
-* **Enable = 0:** Drive Hi-Z
-* **Enable = X:** Drive strong X to reflect contention/ambiguity
+#### **Priority Resolution (Resolve_LUT)**
+The 16-entry LUT maps the 4-bit Mailbag `[SH SL WH WL]` to a 3-bit physical state based on these priority rules:
+1. **Strong Overrides:** Strong Low (5), Strong High (6), or Strong X (7) always override Weak states (1-3).
+2. **Strong Contention:** If both Strong Low and Strong High are driven simultaneously, the LUT resolves to `STATE_S_X`.
+3. **Weak Resolution:** If only weak lanes are driven, the presence of both Weak Low and Weak High results in `STATE_W_X`.
+4. **Floating:** If no lanes are driven (`0000`), the state becomes `STATE_HI_Z`.
 
-Computation:
+---
 
-```
-en_true  = (!en_l && en_h)
-en_false = ( en_l && !en_h)
+### **6. Sequential & Specialized Logic**
 
-if (en_true)      → drive(data)
-else if (!en_false) → drive(S_X)
-else              → drive(Hi-Z)
-```
+* **Clock-Edge Detection:** DFFs (`GATE_DFF_P`, `GATE_DFF_N`) compare the current physical state of the clock net against the `last_state` stored in the `Gate` struct to detect transitions.
+* **SRAM Cells:** Use the `last_state` to maintain persistence when the Write Enable (WE) net is low.
+* **Mappings:**
+  - `0=AND`, `1=OR`, `2=NAND`, `3=NOR`, `4=XOR`, `5=XNOR`, `6=NOT`, `7=TRISTATE`, `8=PULLUP`, `9=PULLDOWN`.
+  - `10=DFF_P`, `11=DFF_N`, `12=DLATCH`, `13=DFF_AR`, `14=SRAM`.
+
+---
+
+### **7. HighZ Metric Framework**
+
+The HighZ engine is tuned using a **Balanced Scorecard** approach to ensure the "ship" is both fast and robust.
+
+#### **Optimization Philosophy**
+While **GEPS** (Gates * Events Per Second) and **ICF** (Internal Cost Factor) measure raw engine ability against mainstream competitors, the optimization phase focuses on a multi-objective balance between throughput, memory, and scalability.
+
+#### **Core Performance Metrics**
+* **Throughput (GEPS & EPS):** Total simulation work done per second, measured across both sparse (low event density) and heavy-toggle designs.
+* **Latency (Time-To-Result):** The duration from netlist ingestion and memory elaboration to the generation of the first physical waveform.
+* **Memory Footprint:** Precise tracking of bytes-per-gate and bytes-per-net, ensuring peak runtime memory (RSS) remains within cache-friendly limits.
+
+#### **Quality & Robustness Metrics**
+* **Scalability:** Ensuring that the engine's $O(D)$ complexity (where $D$ is the number of dirty nets) scales linearly as designs grow from thousands to millions of gates.
+* **Event-Density Sensitivity:** Minimizing engine overhead during ڈیزائن-idle phases while maintaining stability during high-activity bursts.
+* **Determinism & Reproducibility:** Guaranteeing that the bitwise dual-rail model produces bit-perfect, time-consistent results across every run for any given set of inputs.

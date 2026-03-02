@@ -44,6 +44,8 @@ int init_breadboard(Breadboard* bb, uint32_t net_count, uint32_t gate_count, uin
 	bb->current_top = 0;
 	bb->next_top = 0;
 	bb->current_tick_id = 0;
+	bb->total_delta_cycles = 0;
+	bb->total_gate_evals = 0;
 
 	memset(bb->net_matrix, 0, packed_net_bytes);
 	for (uint32_t i = 0; i < net_count; i++)

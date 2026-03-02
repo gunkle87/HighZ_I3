@@ -1,0 +1,120 @@
+
+c:\DEV\HighZ_I3>bin\iscas_runner.exe benchmarks\c17.bench  
+Benchmark: benchmarks\c17.bench
+Gates: 6, Nets: 11, FFs: 0
+Logic Depth: 3, Latency: 0.19us/vector
+Logical Latency: 1.92 (Total Delta Cycles)
+Event Count: 4.24 (Total Gates Evaluated)
+CPU Latency: 191.09 (Nanoseconds)
+Refined ICF: 45.03ns/eval (Delta: -27.90%)
+GEPS: 2.22e+07 (Delta: +38.79%), Efficiency: 2.22e+07
+Percentiles (us): pMin=0.00, p50=0.20, p95=0.20, p99=0.30, pMax=3.30
+RSS: 3972KB
+
+c:\DEV\HighZ_I3>bin\iscas_runner.exe benchmarks\c432.bench  
+Benchmark: benchmarks\c432.bench
+Gates: 160, Nets: 196, FFs: 0
+Logic Depth: 17, Latency: 4.90us/vector
+Logical Latency: 10.21 (Total Delta Cycles)
+Event Count: 151.42 (Total Gates Evaluated)
+CPU Latency: 4898.39 (Nanoseconds)
+Refined ICF: 32.35ns/eval (Delta: +1.51%)
+GEPS: 3.09e+07 (Delta: -1.56%), Efficiency: 3.09e+07
+Percentiles (us): pMin=1.20, p50=4.20, p95=7.00, p99=8.70, pMax=24.00
+RSS: 3980KB
+
+c:\DEV\HighZ_I3>bin\iscas_runner.exe benchmarks\c499.bench  
+Benchmark: benchmarks\c499.bench
+Gates: 202, Nets: 243, FFs: 0
+Logic Depth: 11, Latency: 6.35us/vector
+Logical Latency: 8.73 (Total Delta Cycles)
+Event Count: 212.19 (Total Gates Evaluated)
+CPU Latency: 6346.16 (Nanoseconds)
+Refined ICF: 29.91ns/eval (Delta: +14.15%)
+GEPS: 3.34e+07 (Delta: -12.47%), Efficiency: 3.34e+07
+Percentiles (us): pMin=2.10, p50=5.20, p95=8.60, p99=9.70, pMax=59.20
+RSS: 3984KB
+
+c:\DEV\HighZ_I3>bin\iscas_runner.exe benchmarks\c6288.bench  
+Benchmark: benchmarks\c6288.bench
+Gates: 2416, Nets: 2448, FFs: 0
+Logic Depth: 124, Latency: 902.32us/vector
+Logical Latency: 89.26 (Total Delta Cycles)
+Event Count: 38958.47 (Total Gates Evaluated)
+CPU Latency: 902323.00 (Nanoseconds)
+Refined ICF: 23.16ns/eval (Delta: -2.93%)
+GEPS: 4.32e+07 (Delta: +3.04%), Efficiency: 4.32e+07
+Percentiles (us): pMin=137.70, p50=908.30, p95=1119.20, p99=1188.20, pMax=2445.70
+RSS: 4204KB
+
+c:\DEV\HighZ_I3>bin\iscas_runner.exe benchmarks\c880.bench  
+Benchmark: benchmarks\c880.bench
+Gates: 383, Nets: 443, FFs: 0
+Logic Depth: 24, Latency: 10.68us/vector
+Logical Latency: 13.30 (Total Delta Cycles)
+Event Count: 333.03 (Total Gates Evaluated)
+CPU Latency: 10682.01 (Nanoseconds)
+Refined ICF: 32.08ns/eval (Delta: +0.42%)
+GEPS: 3.12e+07 (Delta: -0.40%), Efficiency: 3.12e+07
+Percentiles (us): pMin=3.60, p50=9.20, p95=13.50, p99=15.50, pMax=28.10
+RSS: 4012KB
+
+c:\DEV\HighZ_I3>bin\iscas_runner.exe benchmarks\s27.bench  
+Benchmark: benchmarks\s27.bench
+Gates: 13, Nets: 18, FFs: 3
+Logic Depth: 6, Latency: 0.31us/vector
+Logical Latency: 4.31 (Total Delta Cycles)
+Event Count: 13.27 (Total Gates Evaluated)
+CPU Latency: 305.08 (Nanoseconds)
+Refined ICF: 22.99ns/eval (Delta: +7.16%)
+GEPS: 4.35e+07 (Delta: -6.64%), Efficiency: 4.35e+07
+Percentiles (us): pMin=0.00, p50=0.20, p95=0.40, p99=0.50, pMax=3.00
+RSS: 3972KB
+
+c:\DEV\HighZ_I3>bin\iscas_runner.exe benchmarks\s298.bench  
+Benchmark: benchmarks\s298.bench
+Gates: 133, Nets: 137, FFs: 14
+Logic Depth: 10, Latency: 1.34us/vector
+Logical Latency: 6.72 (Total Delta Cycles)
+Event Count: 74.92 (Total Gates Evaluated)
+CPU Latency: 1337.16 (Nanoseconds)
+Refined ICF: 17.85ns/eval (Delta: -4.40%)
+GEPS: 5.60e+07 (Delta: +4.53%), Efficiency: 5.60e+07
+Percentiles (us): pMin=0.20, p50=1.00, p95=2.20, p99=2.70, pMax=18.60
+RSS: 3976KB
+
+c:\DEV\HighZ_I3>bin\iscas_runner.exe benchmarks\s382.bench  
+Benchmark: benchmarks\s382.bench
+Gates: 179, Nets: 183, FFs: 21
+Logic Depth: 10, Latency: 1.52us/vector
+Logical Latency: 7.48 (Total Delta Cycles)
+Event Count: 92.66 (Total Gates Evaluated)
+CPU Latency: 1519.39 (Nanoseconds)
+Refined ICF: 16.40ns/eval (Delta: -0.62%)
+GEPS: 6.10e+07 (Delta: +0.63%), Efficiency: 6.10e+07
+Percentiles (us): pMin=0.30, p50=1.30, p95=2.10, p99=2.40, pMax=20.60
+RSS: 3984KB
+
+c:\DEV\HighZ_I3>bin\iscas_runner.exe benchmarks\s526.bench  
+Benchmark: benchmarks\s526.bench
+Gates: 214, Nets: 218, FFs: 21
+Logic Depth: 10, Latency: 1.68us/vector
+Logical Latency: 6.62 (Total Delta Cycles)
+Event Count: 101.75 (Total Gates Evaluated)
+CPU Latency: 1678.24 (Nanoseconds)
+Refined ICF: 16.49ns/eval (Delta: -8.06%)
+GEPS: 6.06e+07 (Delta: +8.85%), Efficiency: 6.06e+07
+Percentiles (us): pMin=0.30, p50=1.40, p95=2.50, p99=3.00, pMax=18.40
+RSS: 3984KB
+
+c:\DEV\HighZ_I3>bin\iscas_runner.exe benchmarks\s820.bench  
+Benchmark: benchmarks\s820.bench
+Gates: 294, Nets: 313, FFs: 5
+Logic Depth: 11, Latency: 4.97us/vector
+Logical Latency: 7.59 (Total Delta Cycles)
+Event Count: 172.92 (Total Gates Evaluated)
+CPU Latency: 4972.07 (Nanoseconds)
+Refined ICF: 28.75ns/eval (Delta: -0.12%)
+GEPS: 3.48e+07 (Delta: +0.22%), Efficiency: 3.48e+07
+Percentiles (us): pMin=0.90, p50=3.90, p95=7.90, p99=9.70, pMax=15.30
+RSS: 4000KB
