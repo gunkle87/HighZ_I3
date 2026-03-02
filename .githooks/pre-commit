@@ -1,0 +1,42 @@
+#!/usr/bin/env sh
+set -eu
+
+ROOT=$(git rev-parse --show-toplevel)
+cd "$ROOT"
+
+STAGED=$(git diff --cached --name-only --diff-filter=ACMR)
+
+if [ -z "$STAGED" ]; then
+  exit 0
+fi
+
+CANON_TENET_REGEX='^(TECH_SPEC\.md|SNAPSHOT\.md|snapshot\.md|canon/|includes/highz\.h|core/breadboard\.c|core/primitives\.c)'
+CORE_ANY_REGEX='^core/.+\.(c|h)$'
+CORE_TENET_REGEX='^(core/breadboard\.c|core/primitives\.c)$'
+
+if echo "$STAGED" | grep -Eq "$CANON_TENET_REGEX"; then
+  if [ "${HIGHZ_ALLOW_CANON_EDIT:-0}" != "1" ]; then
+    echo "Blocked: attempted edit to canon/core-tenet file."
+    echo "Required authorization: DO: CANON_CHANGE + APPROVED"
+    exit 1
+  fi
+fi
+
+CORE_NON_TENET=$(echo "$STAGED" | grep -E "$CORE_ANY_REGEX" | grep -Ev "$CORE_TENET_REGEX" || true)
+if [ -n "$CORE_NON_TENET" ]; then
+  if [ "${HIGHZ_ALLOW_CORE_EDIT:-0}" != "1" ] && [ "${HIGHZ_ALLOW_CANON_EDIT:-0}" != "1" ]; then
+    echo "Blocked: attempted edit to guarded core file(s)."
+    echo "Required authorization: DO: CORE_EDIT + APPROVED"
+    exit 1
+  fi
+fi
+
+export HIGHZ_TOUCHED_FILES="$STAGED"
+if command -v pwsh >/dev/null 2>&1; then
+  pwsh -NoProfile -ExecutionPolicy Bypass -File tools/verify_canon.ps1
+elif command -v powershell >/dev/null 2>&1; then
+  powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify_canon.ps1
+else
+  echo "PowerShell not found. Cannot run canon verification."
+  exit 1
+fi

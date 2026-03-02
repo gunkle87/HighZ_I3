@@ -1,0 +1,86 @@
+{
+  "canon_version": "1.1.0",
+  "description": "Machine-verifiable HighZ core invariants and authorization tiers",
+  "core_tenet_files": [
+    "includes/highz.h",
+    "core/breadboard.c",
+    "core/primitives.c"
+  ],
+  "guarded_core_files": [
+    "core/compiler.c",
+    "core/linker.c",
+    "core/primitives.h"
+  ],
+  "protected_core_files": [
+    "includes/highz.h",
+    "core/breadboard.c",
+    "core/primitives.c"
+  ],
+  "protected_canon_files": [
+    "TECH_SPEC.md",
+    "snapshot.md",
+    "canon/core_invariants.json",
+    "canon/checksums.sha256"
+  ],
+  "authorization_tiers": {
+    "standard": "APPROVED",
+    "core_edit": "DO: CORE_EDIT + APPROVED",
+    "canon_change": "DO: CANON_CHANGE + APPROVED"
+  },
+  "non_negotiables": {
+    "resolved_state_model": {
+      "width_bits": 3,
+      "state_values": {
+        "STATE_HI_Z": 0,
+        "STATE_W_LOW": 1,
+        "STATE_W_HIGH": 2,
+        "STATE_W_X": 3,
+        "STATE_UNINIT": 4,
+        "STATE_S_LOW": 5,
+        "STATE_S_HIGH": 6,
+        "STATE_S_X": 7
+      }
+    },
+    "melt_mailbag_model": {
+      "width_bits": 4,
+      "lanes": {
+        "LANE_WL": "0x1",
+        "LANE_WH": "0x2",
+        "LANE_SL": "0x4",
+        "LANE_SH": "0x8"
+      }
+    },
+    "dual_rail_model": {
+      "required": true,
+      "conversion_helper": "get_rails"
+    },
+    "execution_contract": {
+      "function": "step_delta",
+      "phases": [
+        "Evaluate",
+        "Melt and Resolve",
+        "Event Injection"
+      ]
+    },
+    "resolution_table": {
+      "name": "Resolve_LUT",
+      "entry_count": 16
+    }
+  },
+  "audit_profiles": {
+    "FULL_AUDIT_CORE": {
+      "include": [
+        "includes",
+        "core",
+        "TECH_SPEC.md",
+        "canon"
+      ],
+      "exclude": [
+        "tests",
+        "bin",
+        "benchmarks",
+        "perfops"
+      ]
+    }
+  }
+}

@@ -1,0 +1,66 @@
+#!/usr/bin/env sh
+set -eu
+
+ROOT=$(git rev-parse --show-toplevel)
+cd "$ROOT"
+
+ZERO_SHA=0000000000000000000000000000000000000000
+CHANGED=""
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  if [ -z "${local_sha:-}" ]; then
+    continue
+  fi
+
+  if [ "$local_sha" = "$ZERO_SHA" ]; then
+    continue
+  fi
+
+  if [ "$remote_sha" = "$ZERO_SHA" ]; then
+    RANGE="$local_sha"
+  else
+    RANGE="$remote_sha..$local_sha"
+  fi
+
+  FILES=$(git diff --name-only "$RANGE" || true)
+  if [ -n "$FILES" ]; then
+    CHANGED=$(printf "%s\n%s" "$CHANGED" "$FILES")
+  fi
+done
+
+CHANGED=$(echo "$CHANGED" | sed '/^$/d' | sort -u)
+
+if [ -z "$CHANGED" ]; then
+  exit 0
+fi
+
+CANON_TENET_REGEX='^(TECH_SPEC\.md|SNAPSHOT\.md|snapshot\.md|canon/|includes/highz\.h|core/breadboard\.c|core/primitives\.c)'
+CORE_ANY_REGEX='^core/.+\.(c|h)$'
+CORE_TENET_REGEX='^(core/breadboard\.c|core/primitives\.c)$'
+
+if echo "$CHANGED" | grep -Eq "$CANON_TENET_REGEX"; then
+  if [ "${HIGHZ_ALLOW_CANON_EDIT:-0}" != "1" ]; then
+    echo "Blocked push: canon/core-tenet changes detected."
+    echo "Required authorization: DO: CANON_CHANGE + APPROVED"
+    exit 1
+  fi
+fi
+
+CORE_NON_TENET=$(echo "$CHANGED" | grep -E "$CORE_ANY_REGEX" | grep -Ev "$CORE_TENET_REGEX" || true)
+if [ -n "$CORE_NON_TENET" ]; then
+  if [ "${HIGHZ_ALLOW_CORE_EDIT:-0}" != "1" ] && [ "${HIGHZ_ALLOW_CANON_EDIT:-0}" != "1" ]; then
+    echo "Blocked push: guarded core changes detected."
+    echo "Required authorization: DO: CORE_EDIT + APPROVED"
+    exit 1
+  fi
+fi
+
+export HIGHZ_TOUCHED_FILES="$CHANGED"
+if command -v pwsh >/dev/null 2>&1; then
+  pwsh -NoProfile -ExecutionPolicy Bypass -File tools/verify_canon.ps1 -Quiet
+elif command -v powershell >/dev/null 2>&1; then
+  powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify_canon.ps1 -Quiet
+else
+  echo "PowerShell not found. Cannot run canon verification."
+  exit 1
+fi
