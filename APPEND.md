@@ -118,6 +118,21 @@ Status codes:
 - Verification method: `--fastpath=verify` full ISCAS sweep (10/10 pass, zero mismatches) + median-of-5 OFF vs ON checks on `c499` and `c6288` + `make verify_canon`.
 - Notes: Final tuned thresholds are `MIN_REGION_SIZE=32`, `MAX_BOUNDARY_RATIO=5%`, `MIN_ADMISSIBLE_COVERAGE=40%`, `MIN_ADMISSIBLE_REGION_COUNT=4`, `FASTPATH_MIN_ACTIVE_GATES=64`. Reported medians were non-regressive (`c499` ON/OFF `1.003x`, `c6288` ON/OFF `1.006x`) with auto-disable governing unsuitable circuits.
 
+- ID: RGR-0007
+- Date: 2026-03-02
+- Target: execution fast-path tuning
+- Type: Optimization pass
+- Status: IMPLEMENTED
+- TENET_IMPACT: POTENTIAL
+- TENETS_AFFECTED: NONE
+- AUTH_PATH: DO: CORE_EDIT
+- CORE_SCOPE_REQUIRED: YES
+- Proposal: Phase 5 tuning pass 4 utilization-admission kickoff (region-level admission updates, runtime O(1) engage precheck, and fast-path engagement telemetry).
+- Rationale: Reduce admission overhead when engagement is impossible and make tuning decisions traceable from runtime engagement counters.
+- Implementation scope: `includes/highz.h`, `core/linker.c`, `core/breadboard.c`, `tests/iscas_runner.c`, `ROADMAP.md`.
+- Verification method: `--fastpath=verify` full ISCAS sweep + median-of-5 OFF vs ON checks on `c499` and `c6288` + `make verify_canon`.
+- Notes: Pass4 kickoff prioritizes correctness and non-catastrophic behavior. Current guard set keeps sentinel circuits in safe fallback paths (`c499` and `c6288` both auto-disabled under current admission constraints), with engagement telemetry in place for next tuning iteration.
+
 ---
 
 ## Proposed (Open)

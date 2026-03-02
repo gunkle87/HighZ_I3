@@ -120,6 +120,11 @@ typedef struct Breadboard
 	uint32_t  fastpath_region_count;
 	uint32_t  fastpath_admissible_gate_count;
 	uint32_t  fastpath_admissible_coverage_bp;
+	uint32_t  fastpath_admissible_region_count;
+	uint32_t  fastpath_min_admissible_region_size;
+	uint64_t  fastpath_candidate_deltas;
+	uint64_t  fastpath_engaged_deltas;
+	uint64_t  fastpath_engaged_regions;
 	uint32_t* gate_region_ids;
 	uint32_t* fastpath_region_offsets;
 	uint32_t* fastpath_region_order;

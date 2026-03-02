@@ -46,3 +46,31 @@ Perf gate (median-of-5 GEPS, OFF vs ON):
 Diagnostics:
 - tests/fastpath_verify_mismatch.log: PASS (no mismatches)
 - make verify_canon: PASS
+
+FASTPATH_ON_VERIFY sweep: PASS4 utilization-admission kickoff (2026-03-02)
+Mode: --fastpath=verify
+Result: PASS (10/10 benchmarks, zero PO mismatches)
+
+PASS4 thresholds:
+- MIN_REGION_SIZE=8
+- MAX_BOUNDARY_RATIO=40%
+- MIN_ADMISSIBLE_COVERAGE=35%
+- MIN_ADMISSIBLE_GATES=512
+- MIN_ADMISSIBLE_REGION_COUNT=1
+- MAX_MIN_REGION_SIZE_FOR_ENABLE=512
+- FASTPATH_MIN_ACTIVE_GATES=64
+- FASTPATH_MIN_REGION_ENGAGE_GATES=16
+- FASTPATH_MAX_REGION_EXPANSION=2
+
+Median-of-5 GEPS (OFF vs ON):
+- c499: OFF 3.17e+07, ON 3.16e+07, ON/OFF 0.997x
+- c6288: OFF 4.70e+07, ON 4.72e+07, ON/OFF 1.004x
+
+Admission/engagement outcomes:
+- c499: circuit auto-disabled (coverage 100.00%, admissible gates below gate-count guard)
+- c6288: circuit auto-disabled (coverage 99.95%, min admissible region size exceeds enable guard)
+- Engagement counters: candidate_deltas=0, engaged_deltas=0 on both sentinel circuits in this sweep
+
+Diagnostics:
+- tests/fastpath_verify_mismatch.log: PASS (no mismatches)
+- make verify_canon: PASS

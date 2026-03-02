@@ -5,7 +5,12 @@
 
 #define FASTPATH_MIN_ACTIVE_GATES 64u
 #define FASTPATH_REGION_ADMISSIBLE_FLAG 0x80000000u
-#define FASTPATH_REGION_MARK_MASK 0x7FFFFFFFu
+#define FASTPATH_REGION_ENGAGED_FLAG 0x40000000u
+#define FASTPATH_REGION_MARK_MASK 0x3FFFFFFFu
+#define FASTPATH_MIN_REGION_ENGAGE_GATES 16u
+#define FASTPATH_MAX_REGION_EXPANSION 2u
+#define GATE_REGION_SCHEDULED_FLAG 0x80000000u
+#define GATE_REGION_ID_MASK 0x7FFFFFFFu
 
 const uint8_t Resolve_LUT[16] =
 	{
@@ -84,13 +89,40 @@ static uint32_t eval_current_stack_delta(Breadboard* bb)
 	return eval_count;
 	}
 
-static uint32_t eval_current_stack_fastpath(Breadboard* bb)
+static void clear_fastpath_scheduled_gate_flags(Breadboard* bb)
+	{
+	if (!bb->gate_region_ids)
+		{
+		return;
+		}
+
+	for (uint32_t i = 0; i < bb->current_top; i++)
+		{
+		uint32_t gid = bb->current_stack[i];
+		if (gid >= bb->gate_count || bb->gate_region_ids[gid] == UINT32_MAX)
+			{
+			continue;
+			}
+
+		bb->gate_region_ids[gid] &= GATE_REGION_ID_MASK;
+		}
+	}
+
+static uint32_t eval_current_stack_fastpath(Breadboard* bb, uint32_t* engaged_region_count_out)
 	{
 	uint32_t eval_count = 0;
 	uint32_t* region_marks = bb->fastpath_region_marks;
 	uint32_t* region_queue = bb->fastpath_region_queue;
+	uint32_t* region_counts = bb->fastpath_region_scheduled_counts;
 	uint32_t mark = (bb->current_tick_id & FASTPATH_REGION_MARK_MASK) + 1u;
-	if (!region_marks || !region_queue || !bb->fastpath_region_offsets || !bb->fastpath_region_order || !bb->fastpath_region_nonbinary_counts)
+	uint32_t engaged_regions = 0;
+
+	if (engaged_region_count_out)
+		{
+		*engaged_region_count_out = 0;
+		}
+
+	if (!region_marks || !region_queue || !region_counts || !bb->fastpath_region_offsets || !bb->fastpath_region_order || !bb->fastpath_region_nonbinary_counts)
 		{
 		return eval_current_stack_delta(bb);
 		}
@@ -109,35 +141,66 @@ static uint32_t eval_current_stack_fastpath(Breadboard* bb)
 	for (uint32_t i = 0; i < bb->current_top; i++)
 		{
 		uint32_t gid = bb->current_stack[i];
-		uint32_t rid = (bb->gate_region_ids ? bb->gate_region_ids[gid] : UINT32_MAX);
+		uint32_t rid_raw = (bb->gate_region_ids ? bb->gate_region_ids[gid] : UINT32_MAX);
+		uint32_t rid = (rid_raw == UINT32_MAX) ? UINT32_MAX : (rid_raw & GATE_REGION_ID_MASK);
 		if (rid == UINT32_MAX || rid >= bb->fastpath_region_count || bb->fastpath_region_nonbinary_counts[rid] > 0 || !(region_marks[rid] & FASTPATH_REGION_ADMISSIBLE_FLAG))
 			{
 			continue;
 			}
 
+		bb->gate_region_ids[gid] = rid | GATE_REGION_SCHEDULED_FLAG;
+
 		if ((region_marks[rid] & FASTPATH_REGION_MARK_MASK) != mark)
 			{
 			region_marks[rid] = (region_marks[rid] & FASTPATH_REGION_ADMISSIBLE_FLAG) | mark;
+			region_counts[rid] = 0;
 			if (bb->fastpath_region_queue_top < bb->fastpath_region_count)
 				{
 				region_queue[bb->fastpath_region_queue_top++] = rid;
 				}
 			}
+
+		region_counts[rid]++;
 		}
 
 	if (bb->fastpath_region_queue_top == 0)
 		{
+		clear_fastpath_scheduled_gate_flags(bb);
 		return eval_current_stack_delta(bb);
 		}
 
 	for (uint32_t q = 0; q < bb->fastpath_region_queue_top; q++)
 		{
 		uint32_t rid = region_queue[q];
+		uint32_t region_size = bb->fastpath_region_offsets[rid + 1] - bb->fastpath_region_offsets[rid];
+		uint32_t scheduled = region_counts[rid];
 		uint32_t start = bb->fastpath_region_offsets[rid];
 		uint32_t end = bb->fastpath_region_offsets[rid + 1];
+		uint8_t engage = 0;
+
+		region_counts[rid] = 0;
+
+		if (scheduled >= FASTPATH_MIN_REGION_ENGAGE_GATES)
+			{
+			engage = (uint8_t)((uint64_t)region_size <= ((uint64_t)scheduled * FASTPATH_MAX_REGION_EXPANSION));
+			}
+
+		if (!engage)
+			{
+			continue;
+			}
+
+		region_marks[rid] |= FASTPATH_REGION_ENGAGED_FLAG;
+		engaged_regions++;
+
 		for (uint32_t p = start; p < end; p++)
 			{
 			uint32_t rgid = bb->fastpath_region_order[p];
+			if (!(bb->gate_region_ids[rgid] & GATE_REGION_SCHEDULED_FLAG))
+				{
+				continue;
+				}
+
 			EvalFunc eval = bb->gate_eval_funcs[rgid];
 			if (eval)
 				{
@@ -147,11 +210,21 @@ static uint32_t eval_current_stack_fastpath(Breadboard* bb)
 			}
 		}
 
+	if (engaged_regions == 0)
+		{
+		clear_fastpath_scheduled_gate_flags(bb);
+		return eval_current_stack_delta(bb);
+		}
+
 	for (uint32_t i = 0; i < bb->current_top; i++)
 		{
 		uint32_t gid = bb->current_stack[i];
-		uint32_t rid = (bb->gate_region_ids ? bb->gate_region_ids[gid] : UINT32_MAX);
-		if (rid != UINT32_MAX && rid < bb->fastpath_region_count && bb->fastpath_region_nonbinary_counts[rid] == 0 && (region_marks[rid] & FASTPATH_REGION_ADMISSIBLE_FLAG))
+		uint32_t rid_raw = (bb->gate_region_ids ? bb->gate_region_ids[gid] : UINT32_MAX);
+		uint32_t rid = (rid_raw == UINT32_MAX) ? UINT32_MAX : (rid_raw & GATE_REGION_ID_MASK);
+		if (rid != UINT32_MAX && rid < bb->fastpath_region_count && bb->fastpath_region_nonbinary_counts[rid] == 0 &&
+			(region_marks[rid] & FASTPATH_REGION_ADMISSIBLE_FLAG) &&
+			(region_marks[rid] & FASTPATH_REGION_ENGAGED_FLAG) &&
+			((region_marks[rid] & FASTPATH_REGION_MARK_MASK) == mark))
 			{
 			continue;
 			}
@@ -164,7 +237,14 @@ static uint32_t eval_current_stack_fastpath(Breadboard* bb)
 			eval_count++;
 			}
 
+			}
 		}
+
+	clear_fastpath_scheduled_gate_flags(bb);
+
+	if (engaged_region_count_out)
+		{
+		*engaged_region_count_out = engaged_regions;
 		}
 
 	return eval_count;
@@ -173,8 +253,22 @@ static uint32_t eval_current_stack_fastpath(Breadboard* bb)
 	void step_delta(Breadboard* bb)
 	{
 	uint8_t use_fastpath;
+	uint32_t engaged_regions = 0;
 	bb->total_delta_cycles++;
 	use_fastpath = (uint8_t)(bb->fastpath_mode != FASTPATH_OFF && bb->fastpath_circuit_enabled && bb->fastpath_region_count > 0 && bb->current_top >= FASTPATH_MIN_ACTIVE_GATES);
+	if (use_fastpath && bb->fastpath_min_admissible_region_size > 0)
+		{
+		if (((uint64_t)bb->current_top * FASTPATH_MAX_REGION_EXPANSION) < bb->fastpath_min_admissible_region_size)
+			{
+			use_fastpath = 0;
+			}
+		}
+
+	if (use_fastpath)
+		{
+		bb->fastpath_candidate_deltas++;
+		}
+
 	if (use_fastpath && bb->fastpath_boundary_stale)
 		{
 		recompute_fastpath_nonbinary_counts(bb);
@@ -186,7 +280,12 @@ static uint32_t eval_current_stack_fastpath(Breadboard* bb)
 		}
 	else
 		{
-		bb->total_gate_evals += eval_current_stack_fastpath(bb);
+		bb->total_gate_evals += eval_current_stack_fastpath(bb, &engaged_regions);
+		if (engaged_regions > 0)
+			{
+			bb->fastpath_engaged_deltas++;
+			bb->fastpath_engaged_regions += engaged_regions;
+			}
 		}
 
 	uint32_t num_words = (bb->net_count + 63) / 64;

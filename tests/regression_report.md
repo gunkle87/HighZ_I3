@@ -81,3 +81,13 @@ The HighZ Logic Engine core is **FULLY COMPLIANT** with the V6 baseline specific
 	- **Perf Gate (Median-of-5, OFF vs ON)**: [PASS] - `c499` ON/OFF `1.003x`, `c6288` ON/OFF `1.006x` (target `>= 1.00x`).
 	- **Thresholds Applied**: `MIN_REGION_SIZE=32`, `MAX_BOUNDARY_RATIO=5%`, `MIN_ADMISSIBLE_COVERAGE=40%`, `MIN_ADMISSIBLE_REGION_COUNT=4`, `FASTPATH_MIN_ACTIVE_GATES=64`.
 	- **Admission Outcomes**: `c499` auto-disabled (`0.00%` admissible coverage). `c6288` showed high admissible coverage (`99.95%`) but remained auto-disabled due to admissible-region-count gate; non-regression preserved.
+
+## Full-Spectrum Sweep (March 2, 2026 - Pass 4 Utilization-Admission Kickoff)
+- **Status**: [PASS WITH TUNING OPEN]
+- **Summary**:
+	- **Phase 5 Tuning Pass 4**: [PASS] - added runtime engagement telemetry and O(1) `min_admissible_region_size` precheck to skip fast-path admission work when engagement is impossible for the current delta.
+	- **Verify Mode**: [PASS] - `--fastpath=verify` matched delta-reference outputs across 10/10 ISCAS benchmarks (zero mismatches).
+	- **Canon Audit**: [PASS] - `make verify_canon` reported no invariant violations.
+	- **Perf Gate (Median-of-5, OFF vs ON)**: [OPEN] - `c499` ON/OFF `0.997x`, `c6288` ON/OFF `1.004x` (near-neutral; `c499` remains slightly below target).
+	- **Thresholds Applied**: `MIN_REGION_SIZE=8`, `MAX_BOUNDARY_RATIO=40%`, `MIN_ADMISSIBLE_COVERAGE=35%`, `MIN_ADMISSIBLE_GATES=512`, `MIN_ADMISSIBLE_REGION_COUNT=1`, `MAX_MIN_REGION_SIZE_FOR_ENABLE=512`, `FASTPATH_MIN_ACTIVE_GATES=64`, `FASTPATH_MIN_REGION_ENGAGE_GATES=16`, `FASTPATH_MAX_REGION_EXPANSION=2`.
+	- **Admission Outcomes**: `c499` and `c6288` both currently auto-disabled by admission constraints; engagement telemetry remains active for subsequent Pass 4 tuning iterations.

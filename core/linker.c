@@ -4,12 +4,14 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define FASTPATH_MIN_REGION_SIZE 32u
-#define FASTPATH_MAX_BOUNDARY_RATIO_PCT 5u
-#define FASTPATH_MIN_ADMISSIBLE_COVERAGE_BP 4000u
-#define FASTPATH_MIN_ADMISSIBLE_REGION_COUNT 4u
+#define FASTPATH_MIN_REGION_SIZE 8u
+#define FASTPATH_MAX_BOUNDARY_RATIO_PCT 40u
+#define FASTPATH_MIN_ADMISSIBLE_COVERAGE_BP 3500u
+#define FASTPATH_MIN_ADMISSIBLE_GATES 512u
+#define FASTPATH_MIN_ADMISSIBLE_REGION_COUNT 1u
+#define FASTPATH_MAX_MIN_REGION_SIZE_FOR_ENABLE 512u
 #define FASTPATH_REGION_ADMISSIBLE_FLAG 0x80000000u
-#define FASTPATH_REGION_MARK_MASK 0x7FFFFFFFu
+#define FASTPATH_REGION_MARK_MASK 0x3FFFFFFFu
 
 static int is_sequential_type(uint8_t type)
 	{
@@ -81,6 +83,11 @@ static void clear_fastpath_regions(Breadboard* bb)
 	bb->fastpath_circuit_enabled = 0;
 	bb->fastpath_admissible_gate_count = 0;
 	bb->fastpath_admissible_coverage_bp = 0;
+	bb->fastpath_admissible_region_count = 0;
+	bb->fastpath_min_admissible_region_size = 0;
+	bb->fastpath_candidate_deltas = 0;
+	bb->fastpath_engaged_deltas = 0;
+	bb->fastpath_engaged_regions = 0;
 
 	if (bb->fastpath_region_offsets)
 		{
@@ -203,6 +210,7 @@ int finalize_fastpath_regions(Breadboard* bb)
 	uint32_t total_boundary_pairs = 0;
 	uint32_t admissible_gate_count = 0;
 	uint32_t admissible_region_count = 0;
+	uint32_t min_admissible_region_size = UINT32_MAX;
 	uint32_t epoch = 1;
 	int status = 0;
 
@@ -618,7 +626,7 @@ int finalize_fastpath_regions(Breadboard* bb)
 			}
 
 		bb->fastpath_region_nonbinary_counts[r] = count;
-		bb->fastpath_region_scheduled_counts[r] = region_size;
+		bb->fastpath_region_scheduled_counts[r] = 0;
 		if (region_size >= FASTPATH_MIN_REGION_SIZE)
 			{
 			admissible = (uint8_t)(((uint64_t)boundary_count * 100u) <= ((uint64_t)region_size * FASTPATH_MAX_BOUNDARY_RATIO_PCT));
@@ -629,6 +637,10 @@ int finalize_fastpath_regions(Breadboard* bb)
 			bb->fastpath_region_marks[r] = (bb->fastpath_region_marks[r] & FASTPATH_REGION_MARK_MASK) | FASTPATH_REGION_ADMISSIBLE_FLAG;
 			admissible_gate_count += region_size;
 			admissible_region_count++;
+			if (region_size < min_admissible_region_size)
+				{
+				min_admissible_region_size = region_size;
+				}
 			}
 		else
 			{
@@ -641,7 +653,13 @@ int finalize_fastpath_regions(Breadboard* bb)
 	bb->fastpath_boundary_stale = 0;
 	bb->fastpath_admissible_gate_count = admissible_gate_count;
 	bb->fastpath_admissible_coverage_bp = (bb->gate_count > 0) ? (uint32_t)(((uint64_t)admissible_gate_count * 10000u) / bb->gate_count) : 0u;
-	bb->fastpath_circuit_enabled = (uint8_t)(bb->fastpath_admissible_coverage_bp >= FASTPATH_MIN_ADMISSIBLE_COVERAGE_BP && admissible_region_count >= FASTPATH_MIN_ADMISSIBLE_REGION_COUNT);
+	bb->fastpath_admissible_region_count = admissible_region_count;
+	bb->fastpath_min_admissible_region_size = (min_admissible_region_size == UINT32_MAX) ? 0u : min_admissible_region_size;
+	bb->fastpath_circuit_enabled = (uint8_t)(
+		bb->fastpath_admissible_coverage_bp >= FASTPATH_MIN_ADMISSIBLE_COVERAGE_BP &&
+		admissible_gate_count >= FASTPATH_MIN_ADMISSIBLE_GATES &&
+		admissible_region_count >= FASTPATH_MIN_ADMISSIBLE_REGION_COUNT &&
+		bb->fastpath_min_admissible_region_size <= FASTPATH_MAX_MIN_REGION_SIZE_FOR_ENABLE);
 
 cleanup:
 	if (eligible) free(eligible);

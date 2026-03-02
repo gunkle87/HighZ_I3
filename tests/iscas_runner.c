@@ -76,7 +76,7 @@ static const char* phase_label_for_mode(uint8_t mode)
 	{
 	if (mode == FASTPATH_ON || mode == FASTPATH_ON_VERIFY)
 		{
-		return "PHASE_5_COMB_FASTPATH_MVP";
+		return "PHASE_5_COMB_FASTPATH_TUNING";
 		}
 
 	return "PHASE_4_WORK_REDUCTION";
@@ -612,6 +612,20 @@ int main(int argc, char** argv)
 		(double)netlist.bb.fastpath_admissible_coverage_bp / 100.0,
 		netlist.bb.fastpath_admissible_gate_count,
 		netlist.bb.gate_count);
+	{
+	double engage_pct = (netlist.bb.fastpath_candidate_deltas > 0)
+		? (100.0 * (double)netlist.bb.fastpath_engaged_deltas / (double)netlist.bb.fastpath_candidate_deltas)
+		: 0.0;
+	double avg_regions = (netlist.bb.fastpath_engaged_deltas > 0)
+		? ((double)netlist.bb.fastpath_engaged_regions / (double)netlist.bb.fastpath_engaged_deltas)
+		: 0.0;
+	printf("FastPath Engagement: admissible_regions=%u, candidate_deltas=%llu, engaged_deltas=%llu (%.2f%%), avg_regions_per_engaged_delta=%.2f\n",
+		netlist.bb.fastpath_admissible_region_count,
+		(unsigned long long)netlist.bb.fastpath_candidate_deltas,
+		(unsigned long long)netlist.bb.fastpath_engaged_deltas,
+		engage_pct,
+		avg_regions);
+	}
 
 	ensure_phase_header("tests/bench_history.log", run_cfg.phase_label);
 

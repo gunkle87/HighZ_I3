@@ -38,7 +38,7 @@ Core behavior constraints are defined in `TECH_SPEC.md` and are not redefined he
 - Rollout is mode-gated and defaults to `FASTPATH_OFF`.
 - `FASTPATH_ON_VERIFY` must compare against delta-reference behavior and hard-fail on mismatch.
 - Use delta engine as correctness reference during rollout.
-- Current implementation state: MVP scaffolding landed, with conservative activation while tuning work continues.
+- Current implementation state: MVP scaffolding plus admission-control/pass4 utilization guards landed; verify-mode is clean, and performance tuning remains open before declaring Phase 5 complete.
 
 ### Phase 6: Temporal Timing Mode
 - Add optional timing-wheel mode without changing delta-only semantics.
