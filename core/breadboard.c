@@ -46,24 +46,33 @@ void step_delta(Breadboard* bb)
 
 		}
 
-	for (uint32_t i = 0; i < bb->dirty_top; i++)
+	uint32_t num_words = (bb->net_count + 63) / 64;
+	for (uint32_t w_idx = 0; w_idx < num_words; w_idx++)
 		{
-		uint32_t n = bb->dirty_nets[i];
-		NetMelt* nm = &bb->net_melt[n];
-		uint8_t new_state = Resolve_LUT[nm->mailbag & MAILBAG_MASK];
-		uint8_t old_state = nm->physical;
+		uint64_t w = bb->dirty_vector[w_idx];
+		if (w == 0) continue;
 
-		if (new_state != old_state)
+		while (w != 0)
 			{
-			nm->physical = new_state;
-			trigger_events(bb, n);
+			uint32_t bit_idx = (uint32_t)CTZ64(w);
+			uint32_t n = (w_idx << 6) | bit_idx;
+			NetMelt* nm = &bb->net_melt[n];
+			
+			uint8_t new_state = Resolve_LUT[nm->mailbag & MAILBAG_MASK];
+			uint8_t old_state = nm->physical;
+
+			if (new_state != old_state)
+				{
+				nm->physical = new_state;
+				trigger_events(bb, n);
+				}
+
+			nm->mailbag = 0;
+			w &= (w - 1);
 			}
 
-		nm->mailbag = 0;
-		nm->dirty = 0;
+		bb->dirty_vector[w_idx] = 0;
 		}
-
-	bb->dirty_top = 0;
 
 	for (uint32_t i = 0; i < bb->current_top; i++)
 		{

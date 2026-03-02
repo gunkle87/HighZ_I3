@@ -8,16 +8,7 @@ static inline void mark_net_dirty(Breadboard* bb, uint32_t net)
 		return;
 		}
 
-	if (bb->net_melt[net].dirty == 0)
-		{
-		bb->net_melt[net].dirty = 1;
-		if (bb->dirty_top < bb->net_count)
-			{
-			bb->dirty_nets[bb->dirty_top++] = net;
-			}
-
-		}
-
+	bb->dirty_vector[net >> 6] |= (1ULL << (net & 63));
 	}
 
 static inline void drive_lh(Breadboard* bb, uint32_t net, uint8_t lh)

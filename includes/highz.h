@@ -3,6 +3,13 @@
 
 #include <stdint.h>
 
+#ifdef _MSC_VER
+#include <intrin.h>
+static __inline uint32_t CTZ64(uint64_t x) { unsigned long r; _BitScanForward64(&r, x); return r; }
+#else
+#define CTZ64(x) __builtin_ctzll(x)
+#endif
+
 // Drive Strength Lanes
 #define LANE_WL 0x1
 #define LANE_WH 0x2
@@ -49,8 +56,7 @@ typedef struct NetMelt
 	{
 	uint8_t mailbag;        // 4-bit accumulation (expanded to 1-byte for speed)
 	uint8_t physical;       // 3-bit PhysicalState
-	uint8_t dirty;          // 1-bit dirty flag
-	uint8_t reserved;       // Padding for 4-byte struct alignment
+	uint8_t reserved[2];    // Alignment to 4 bytes
 	} NetMelt;
 
 typedef struct Breadboard
@@ -62,10 +68,9 @@ typedef struct Breadboard
 	// Execution Stacks
 	uint32_t* current_stack;
 	uint32_t* next_stack;
-	uint32_t* dirty_nets;
+	uint64_t* dirty_vector;
 	uint32_t  current_top;
 	uint32_t  next_top;
-	uint32_t  dirty_top;
 	uint32_t  current_tick_id;
 
 	// Melt-Phase Data (Grouped & Aligned)

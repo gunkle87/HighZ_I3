@@ -7,6 +7,8 @@
 #include "../includes/highz.h"
 #include "../tools/iscas_parser.h"
 
+#define CURRENT_PHASE "PHASE_3_BIT_VECTORING"
+
 typedef struct BenchmarkTelemetry
 	{
 	uint32_t gate_count;
@@ -64,6 +66,63 @@ static int compare_doubles(const void* a, const void* b)
 	if (arg1 < arg2) return -1;
 	if (arg1 > arg2) return 1;
 	return 0;
+	}
+
+static void ensure_phase_header(const char* log_path)
+	{
+	FILE* fp = fopen(log_path, "r");
+	char last_header[256] = {0};
+	if (fp)
+		{
+		char line[1024];
+		while (fgets(line, sizeof(line), fp))
+			{
+			if (strncmp(line, "## ", 3) == 0)
+				{
+				char* p = line + 3;
+				char* space = strchr(p, ' ');
+				size_t len;
+				if (space)
+					{
+					len = space - p;
+					}
+				else
+					{
+					len = strlen(p);
+					while (len > 0 && (p[len - 1] == '\n' || p[len - 1] == '\r')) len--;
+					}
+
+				if (len < sizeof(last_header))
+					{
+					strncpy(last_header, p, len);
+					last_header[len] = '\0';
+					}
+
+				}
+
+			}
+
+		fclose(fp);
+		}
+
+	if (strcmp(last_header, CURRENT_PHASE) != 0)
+		{
+		FILE* log = fopen(log_path, "a");
+		if (log)
+			{
+			time_t now = time(NULL);
+			struct tm* t = localtime(&now);
+			char time_str[64];
+			strftime(time_str, sizeof(time_str), "%m/%d/%Y, %I:%M %p", t);
+			
+			fprintf(log, "\n## %s (%s)\n", CURRENT_PHASE, time_str);
+			fprintf(log, "| File | Gates | GEPS | Delta (%%) | ICF | Delta (%%) | AvgDelta | AvgEvents | pMin (us) | p50 (us) | p95 (us) | p99 (us) | pMax (us) |\n");
+			fprintf(log, "| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |\n");
+			fclose(log);
+			}
+
+		}
+
 	}
 
 static void load_baseline(const char* benchmark_name, BenchmarkTelemetry* tel)
@@ -325,6 +384,8 @@ int main(int argc, char** argv)
 	printf("GEPS: %.2e (Delta: %+.2f%%), Efficiency: %.2e\n", tel.geps, tel.delta_geps_pct, tel.efficiency);
 	printf("Percentiles (us): pMin=%.2f, p50=%.2f, p95=%.2f, p99=%.2f, pMax=%.2f\n", tel.pMin, tel.p50, tel.p95, tel.p99, tel.pMax);
 	printf("RSS: %ldKB\n", tel.max_rss_kb);
+
+	ensure_phase_header("tests/bench_history.log");
 
 	FILE* log = fopen("tests/bench_history.log", "a");
 	if (log)

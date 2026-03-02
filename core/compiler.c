@@ -49,12 +49,13 @@ int init_breadboard(Breadboard* bb, uint32_t net_count, uint32_t gate_count, uin
 
 	if (net_count > 0)
 		{
+		size_t vector_size = ((net_count + 63) / 64) * sizeof(uint64_t);
 		bb->net_adj_offsets = (uint32_t*)_aligned_malloc(ALIGN_64(net_count * sizeof(uint32_t)), 64);
 		bb->net_adj_counts  = (uint32_t*)_aligned_malloc(ALIGN_64(net_count * sizeof(uint32_t)), 64);
-		bb->dirty_nets      = (uint32_t*)_aligned_malloc(ALIGN_64(net_count * sizeof(uint32_t)), 64);
+		bb->dirty_vector    = (uint64_t*)_aligned_malloc(ALIGN_64(vector_size), 64);
 		if (bb->net_adj_offsets) memset(bb->net_adj_offsets, 0, net_count * sizeof(uint32_t));
 		if (bb->net_adj_counts)  memset(bb->net_adj_counts,  0, net_count * sizeof(uint32_t));
-		if (bb->dirty_nets)      memset(bb->dirty_nets,      0, net_count * sizeof(uint32_t));
+		if (bb->dirty_vector)    memset(bb->dirty_vector,    0, vector_size);
 		}
 
 	if (pin_count > 0)
@@ -85,7 +86,7 @@ int init_breadboard(Breadboard* bb, uint32_t net_count, uint32_t gate_count, uin
 		(adj_count > 0 && !bb->adj_array) || 
 		(gate_count > 0 && !bb->current_stack) || 
 		(gate_count > 0 && !bb->next_stack) || 
-		(net_count > 0 && !bb->dirty_nets))
+		(net_count > 0 && !bb->dirty_vector))
 		{
 		destroy_breadboard(bb);
 		return -1;
@@ -93,7 +94,6 @@ int init_breadboard(Breadboard* bb, uint32_t net_count, uint32_t gate_count, uin
 	
 	bb->pin_top = 0;
 	bb->pin_capacity = pin_count;
-	bb->dirty_top = 0;
 	bb->current_top = 0;
 	bb->next_top = 0;
 	bb->current_tick_id = 0;
@@ -132,7 +132,7 @@ void destroy_breadboard(Breadboard* bb)
 	if (bb->adj_array)         _aligned_free(bb->adj_array);
 	if (bb->current_stack)     _aligned_free(bb->current_stack);
 	if (bb->next_stack)        _aligned_free(bb->next_stack);
-	if (bb->dirty_nets)        _aligned_free(bb->dirty_nets);
+	if (bb->dirty_vector)      _aligned_free(bb->dirty_vector);
 	
 	memset(bb, 0, sizeof(Breadboard));
 	}
