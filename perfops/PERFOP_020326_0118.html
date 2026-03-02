@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<style>
+  :root {
+    --bg: #0b0c10; --bg-alt: #11131a; --fg: #e5e9f0; --fg-muted: #9fa6b2;
+    --accent: #61dafb; --border: #2d3748; --summary-bg: #19202d;
+    --summary-border: #4fa3ff; --audit-bg1: #1b1f2e; --audit-bg2: #293347;
+    --audit-border: #7dcfff; --positive: #38c172; --negative: #e3342f;
+    --mono: "JetBrains Mono", "Fira Code", monospace; --sans: system-ui, sans-serif;
+  }
+  body { background: #0b0c10; color: var(--fg); font-family: var(--sans); padding: 2rem; }
+  .page { max-width: 1100px; margin: auto; padding: 2rem; background: rgba(5,7,12,0.9); border-radius: 12px; border: 1px solid rgba(148,163,184,0.25); }
+  h1 { color: var(--accent); }
+  table { width: 100%; border-collapse: collapse; font-family: var(--mono); margin-top: 1.5rem; font-size: 0.82rem; }
+  th, td {
+    padding: 0.55rem 0.75rem;
+    white-space: nowrap;
+    border-bottom: 1px solid rgba(55,65,81,0.9);
+    border-right: 1px solid rgba(55,65,81,0.9);
+  }
+  th:first-child,
+  td:first-child {
+    border-left: 1px solid rgba(55,65,81,0.9);
+  }
+  th { background: #111827; font-weight: 600; border-bottom: 1px solid rgba(148,163,184,0.5); }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tbody tr:nth-child(even):not(.summary-row):not(.audit-row) { background: rgba(15,23,42,0.7); }
+  .summary-row { background: var(--summary-bg) !important; font-weight: 700; border-left: 4px solid var(--summary-border); box-shadow: inset 0 0 8px rgba(79,163,255,0.25); }
+  .audit-row { background: linear-gradient(to right, var(--audit-bg1), var(--audit-bg2)) !important; font-weight: 800; border-left: 5px solid var(--audit-border); border-right: 5px solid var(--audit-border); box-shadow: inset 0 0 12px rgba(125,207,255,0.35), 0 0 12px rgba(125,207,255,0.25); }
+  .delta-positive { color: var(--positive); font-weight: 600; }
+  .delta-negative { color: var(--negative); font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="page">
+<h1>HighZ Performance Optimization Audit (PERFOP)</h1>
+<p>Optimization: PHASE_3_BIT_VECTORING (03/02/2026, 01:15 AM)</p>
+<p><strong>Audit Timestamp:</strong> 2026-03-02 01:18</p>
+<table>
+<thead>
+  <tr>
+    <th>Class</th>
+    <th>Circuit</th>
+    <th class="num">Baseline GEPS</th>
+    <th class="num">Current GEPS</th>
+    <th class="num">Delta (%)</th>
+    <th class="num">Baseline ICF</th>
+    <th class="num">Current ICF</th>
+  </tr>
+</thead>
+<tbody>
+  <tr><td>ISCAS-85</td><td>c17</td><td class="num">1.60e+007</td><td class="num">2.26e+007</td><td class="num delta-positive">+41.38%</td><td class="num">62.47</td><td class="num">44.21</td></tr>
+  <tr><td>ISCAS-85</td><td>c432</td><td class="num">3.14e+007</td><td class="num">3.02e+007</td><td class="num delta-negative">-3.71%</td><td class="num">31.87</td><td class="num">33.07</td></tr>
+  <tr><td>ISCAS-85</td><td>c499</td><td class="num">3.82e+007</td><td class="num">3.13e+007</td><td class="num delta-negative">-18.06%</td><td class="num">26.20</td><td class="num">31.95</td></tr>
+  <tr><td>ISCAS-85</td><td>c880</td><td class="num">3.13e+007</td><td class="num">3.21e+007</td><td class="num delta-positive">+2.67%</td><td class="num">31.94</td><td class="num">31.12</td></tr>
+  <tr><td>ISCAS-85</td><td>c6288</td><td class="num">4.19e+007</td><td class="num">4.75e+007</td><td class="num delta-positive">+13.28%</td><td class="num">23.86</td><td class="num">21.07</td></tr>
+  <tr><td>ISCAS-89</td><td>s27</td><td class="num">4.66e+007</td><td class="num">4.11e+007</td><td class="num delta-negative">-11.89%</td><td class="num">21.45</td><td class="num">24.36</td></tr>
+  <tr><td>ISCAS-89</td><td>s298</td><td class="num">5.35e+007</td><td class="num">5.34e+007</td><td class="num delta-negative">-0.28%</td><td class="num">18.67</td><td class="num">18.71</td></tr>
+  <tr><td>ISCAS-89</td><td>s382</td><td class="num">6.06e+007</td><td class="num">5.76e+007</td><td class="num delta-negative">-4.90%</td><td class="num">16.50</td><td class="num">17.35</td></tr>
+  <tr><td>ISCAS-89</td><td>s526</td><td class="num">5.57e+007</td><td class="num">5.14e+007</td><td class="num delta-negative">-7.69%</td><td class="num">17.94</td><td class="num">19.45</td></tr>
+  <tr><td>ISCAS-89</td><td>s820</td><td class="num">3.47e+007</td><td class="num">3.81e+007</td><td class="num delta-positive">+9.84%</td><td class="num">28.79</td><td class="num">26.24</td></tr>
+</tbody>
+</table>
+</div></body></html>

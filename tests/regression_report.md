@@ -43,3 +43,31 @@ The HighZ Logic Engine core is **FULLY COMPLIANT** with the V6 baseline specific
 	- **Unit Tests**: [PASS] - 107/107 primitives verified (Validator).
 	- **Sequential Logic**: [PASS] - Stable feedback and RT-transfer confirmed (Oscillator/Benchmark).
 	- **Phase 4 Work Reduction**: [PASS] - Verified logic integrity and performance delta across 10/10 ISCAS benchmarks.
+
+## Full-Spectrum Sweep (March 2, 2026 - 11:41)
+- **Status**: [PASS]
+- **Time**: 11:41:40
+- **Summary**:
+	- **Unit Tests**: [PASS] - 107/107 primitives verified (Validator).
+	- **Sequential Logic**: [PASS] - Stable feedback and RT-transfer confirmed (Oscillator/Benchmark).
+	- **Phase 5 Verify Mode**: [PASS] - `FASTPATH_ON_VERIFY` matched delta-reference outputs across 10/10 ISCAS benchmarks.
+	- **Canon Audit**: [PASS] - `make verify_canon` reported no invariant violations.
+
+## Full-Spectrum Sweep (March 2, 2026 - 12:05)
+- **Status**: [PASS]
+- **Time**: 12:05:02
+- **Summary**:
+	- **Unit Tests**: [PASS] - 107/107 primitives verified (Validator).
+	- **Sequential Logic**: [PASS] - Stable feedback and RT-transfer confirmed (Oscillator/Benchmark).
+	- **Phase 5 Tuning Pass 1**: [PASS] - queue-based region dirtying + link-time boundary metadata landed; verify mode remained mismatch-free.
+	- **Canon Audit**: [PASS] - `make verify_canon` reported no invariant violations.
+
+## Full-Spectrum Sweep (March 2, 2026 - 12:05, Pass 2)
+- **Status**: [PASS]
+- **Time**: 12:05:02
+- **Summary**:
+	- **Unit Tests**: [PASS] - 107/107 primitives verified (Validator).
+	- **Sequential Logic**: [PASS] - Stable feedback and RT-transfer confirmed (Oscillator/Benchmark).
+	- **Phase 5 Tuning Pass 2**: [PASS] - adaptive region engage landed (dense topo engage, sparse per-gate fallback); verify mode remained mismatch-free across full ISCAS sweep.
+	- **Canon Audit**: [PASS] - `make verify_canon` reported no invariant violations.
+	- **Perf Note**: ON vs OFF deltas improved versus earlier Phase 5 attempts but are still slightly negative on sentinel combinational circuits; further tuning required before Phase 5 completion.
