@@ -1,89 +1,139 @@
-# Repository Agent Policy
+# HighZ Repository Agent Policy
 
-## 1) Approval Gate
-   Default mode is constrained execution.
-   1. Read-only actions are implicitly approved when directly requested by the user.
-   2. Read-only actions include: listing files, reading files, searching text, and analysis/reporting.
-   3. Read-only actions must not modify files, run builds/tests, execute scripts, or access network resources beyond requested lookup tasks.
-   4. Any state-changing action requires explicit approval in the form: `APPROVED`.
-   5. `APPROVED` applies only to the most recent agent proposal.
-   6. If no proposal is pending, `APPROVED` is invalid.
-   7. State-changing actions include: editing files, deleting/moving files, running scripts, building, testing, and any command that changes project state.
-   8. Approval is scoped. Only the approved step/task may be executed.
-   9. Override requires explicit user instruction: `DO: <scope>`.
+Version: RGR-1.1
+Scope: Entire repository
 
-## 2) Project Constraints
-   1. Intellectual property and code source:
-      - Do not reuse, reproduce, or adapt code from external libraries, patented ideas, or previous projects.
-      - Every line of code must be original work designed for the HighZ engine.
-   2. Backup protocol:
-      - Use canonical backup naming: `HighZ_DDMMYY_HHMM.tar.gz`.
-   3. Style invariants:
-      - Opening braces on a new line, indented one tab beyond parent declaration/command.
-      - Code enclosed in braces should align with the brace.
-      - Closing braces on their own line, followed by a blank line.
-      - No interior function comments unless specifically requested for debugging.
-   4. File hygiene:
-      - No transient files, logs, or diagnostic outputs may be created in or moved to the root directory.
-      - All terminal captures and simulation results must be directed to the `tests/` or `perfops/` directories.
+## 1. Command Authority
 
-## 3) Documentation
-   1. HighZ bootstrap manifest is maintained in the file `SNAPSHOT.md`.
-   2. Technical specifications are maintained in the file `TECH_SPEC.md`.
-   3. Agents are strictly prohibited from modifying these files directly. All proposed architectural changes, structural updates, or logic refinements must be recorded in `APPEND.md`.
-   4. `APPEND.md` serves as the exclusive staging area for manifest updates. This prevents accidental overwriting of the original core specifications.
+1. Default mode is constrained execution.
+2. Read-only actions are implicitly allowed when directly requested.
+3. State-changing actions require explicit approval token `APPROVED`.
+4. `APPROVED` is scoped to the most recent proposal only.
+5. Scope overrides use explicit directives in the form `DO: <scope>`.
+6. If no proposal is pending, `APPROVED` is invalid.
 
-## 4) Architectural freeze
-      1. Prohibit any modifications to `includes/highz.h`, `core/compiler.c`, or `core/breadboard.c` that alter the structural model defined in `SNAPSHOT.md` or the engine logic defined in `TECH_SPEC.md`.
-      2. Ensure all logic gate evaluations continue to use the Dual-Rail Bitwise implementation (L-Rail/H-Rail) without introducing branching logic into the evaluation primitives.
-      3. Maintain the three-phase 'step_delta' execution loop (Evaluate, Melt & Resolve, Event Injection) as the exclusive method for state advancement.
-      4. Any new diagnostic or telemetry tools must interface with the Breadboard struct via existing API pointers (e.g., net_matrix, gate_matrix) rather than refactoring the underlying data structures.
-      5. Validate all changes against the `tests/primitive_validator.c` to ensure 100% logic integrity and zero regressions in the 16-entry Resolve_LUT priority table.
+## 2. Core Tenets (Non-Negotiable)
 
-## 5) Perfops (Performance optimization for human readibility)
-      1. When user issues command PERFOP:
-         1. Open `perfops/template.md` and treat everything from the first character (<!DOCTYPE html>) to </html> as the HTML PERFOP_STYLE blueprint.
-         2. Treat everything from '# HighZ Performance Optimization Audit' to the end of the file as the Markdown PERFOP_MD blueprint.
-         3. Extract metrics for EVERY circuit and summary record found in the LATEST entry of 'tests/bench_history.log' (GEPS in scientific notation, ICF as 2-decimal floats).
-         4. Map each log record to a table row in the output files. Use the '[ROW_TEMPLATE]' from `perfops/template.md` to generate one row per record.
-         5. Apply '.summary-row' class to rows where Circuit is 'AvgComb' or 'AvgSeq', and '.audit-row' to 'Global'.
-         6. This directive does not superscede current benchmark documentation requirements.
+1. Resolved net state model is 3-bit, 7-state logic.
+2. Melt phase model is 4-lane, 4-bit mailbag (`WL`, `WH`, `SL`, `SH`).
+3. Gate evaluation uses dual-rail bitwise logic (`L`, `H`) as the canonical mechanism.
+4. State advancement uses the three-phase `step_delta` contract:
+   - Evaluate
+   - Melt and Resolve
+   - Event Injection
 
-## 6) Full Compliance Audit
-      1. When user issues command FULL_AUDIT:
-         1. **Architecture & Logic Verification**  
-            - Compare the current repository structure against the expected architecture defined in **SNAPSHOT.md**.
-            - Validate the complete engine implementation against the APIs, logic models, and algorithmic specifications defined in **TECH_SPEC.md**.
-            - Identify and report all deviations from the core architectural and technical blueprints.
+Core-tenet implementation files:
+- `includes/highz.h`
+- `core/breadboard.c`
+- `core/primitives.c`
 
-         2. **Constraint Compliance**  
-            - Validate that all code conforms to the constraints, behavioral rules, and agent-bound limits defined in **AGENTS.md**.
+Guarded core implementation files:
+- `core/compiler.c`
+- `core/linker.c`
+- `core/primitives.h`
 
-         3. **Unscoped Additions**  
-            - Detect any architectural components, subsystems, or abstractions present in the codebase that are *not* defined within **SNAPSHOT.md** or **TECH_SPEC.md**.
-            - Classify each as: *Benign extension*, *Ambiguous*, or *Non-compliant architectural drift*.
+## 3. Authorization Tiers
 
-         4. **Staging Audit**
-            - Review **APPEND.md** and verify that any previously proposed and subsequently implemented changes align perfectly with the recorded staging entries.
-            - Ensure no pending staging proposals have been partially or improperly integrated into the frozen core.
+1. Standard edit (non-core): `APPROVED`.
+2. Core implementation edit (non-tenet): `DO: CORE_EDIT` + `APPROVED`.
+3. Canon or tenet change: `DO: CANON_CHANGE` + `APPROVED`.
 
-         5. **Recommendations**  
-            - For any legitimate architectural additions discovered, prepare recommended entries for **APPEND.md**.  
-            - **Explicit Prohibition:** Do **not** propose or include any modifications to **SNAPSHOT.md** or **TECH_SPEC.md**.
+## 4. Mandatory Tenet Impact Notice
 
-         6. **Read Only**
-            - All audits are to be conducted as read only. Do not make any edits unless requested otherwise.
+Before any state-changing proposal, include this notice exactly:
 
-         7. **Deliverables**  
-            - A structured audit report detailing alignments, deviations, additions, and verified staging implementations.
-            - Findings must be explicit, reproducible, and mapped to file paths or modules.
+```text
+TENET_IMPACT: NONE | POTENTIAL | REQUIRES_CANON_CHANGE
+TENETS_AFFECTED: <list or NONE>
+AUTH_PATH: APPROVED | DO: CORE_EDIT | DO: CANON_CHANGE
+```
 
-         8. **Success Criteria**  
-            - Complete, gap‑free validation of repository structure and engine logic.
-            - Verified alignment between implemented changes and `APPEND.md` records.
-            - No contamination of protected documents.
+Interpretation:
+1. `NONE`: no core file or canon impact identified.
+2. `POTENTIAL`: touches guarded core files; tenet impact not expected but possible.
+3. `REQUIRES_CANON_CHANGE`: touches core-tenet files or canonical governance files.
 
-## 7) Documentation Staging
-   1. The `APPEND.md` file is the only authorized location for agents to add new information meant for `SNAPSHOT.md` or `TECH_SPEC.md`.
-   2. Agents have no write access to `TECH_SPEC.md` or `SNAPSHOT.md`. Any task requiring manifest updates must be performed as an append operation to `APPEND.md`.
-   3. This staging process ensures that all architectural evolutions are reviewed and manually merged by the user, maintaining the integrity of the frozen core.
+Authorization mapping:
+1. `TENET_IMPACT=NONE` -> `APPROVED`.
+2. `TENET_IMPACT=POTENTIAL` -> `DO: CORE_EDIT` + `APPROVED`.
+3. `TENET_IMPACT=REQUIRES_CANON_CHANGE` -> `DO: CANON_CHANGE` + `APPROVED`.
+
+## 5. Document Roles
+
+1. `TECH_SPEC.md`
+   - Role: Core Canon only.
+   - Content: Non-negotiable architecture and algorithm contracts.
+   - Edit policy: Restricted to `DO: CANON_CHANGE`.
+2. `snapshot.md`
+   - Role: Bootstrap manifest for rebuilding repository structure.
+   - Content: Required directories, files, and boot sequence.
+3. `APPEND.md`
+   - Role: Staging queue for proposed canon/snapshot changes.
+   - Content: Proposed entries only, with status and rationale.
+4. `HISTORY.md`
+   - Role: Optimization and pass chronology.
+   - Content: Narrative history and completed pass outcomes.
+
+## 6. Audit Modes
+
+1. `FULL_AUDIT_CORE`
+   - Read-only.
+   - Scope: `includes/`, `core/`, `TECH_SPEC.md`, `canon/`.
+   - Excludes by default: `tests/`, `bin/`, `benchmarks/`, `perfops/`.
+   - Deliverable: invariant compliance report mapped to file paths.
+2. `FULL_AUDIT_REPO`
+   - Read-only.
+   - Scope: full repository inventory.
+   - Deliverable: structure, drift, and staging alignment report.
+3. `FULL_AUDIT`
+   - Alias of `FULL_AUDIT_CORE` unless user explicitly requests repo-wide scope.
+
+## 7. PERFOP Directive
+
+When user issues `PERFOP`:
+1. Use `perfops/template.md` as blueprint source.
+2. Parse latest benchmark block from `tests/bench_history.log`.
+3. Emit one row per circuit and summary record.
+4. Use `.summary-row` for `AvgComb` and `AvgSeq`.
+5. Use `.audit-row` for `Global`.
+6. Keep all outputs under `perfops/`.
+
+## 8. Action Matrix
+
+| Action | Default | Required Authorization |
+| :--- | :--- | :--- |
+| Read/list/search/analyze | Allowed | None |
+| Edit non-core docs/scripts | Blocked | `APPROVED` |
+| Edit guarded core files | Blocked | `DO: CORE_EDIT` + `APPROVED` |
+| Edit core-tenet/canon files | Blocked | `DO: CANON_CHANGE` + `APPROVED` |
+| Build/test/run binaries | Blocked | `APPROVED` |
+| Network fetch | Blocked | Explicit request or approved proposal |
+| Delete/move files | Blocked | `APPROVED` |
+
+## 9. Style and Hygiene
+
+1. Brace style:
+   - Opening brace on new line, one tab beyond parent declaration/command.
+   - Body aligned to opening brace indentation.
+   - Closing brace on its own line, followed by a blank line.
+2. No interior function comments unless explicitly requested for debugging.
+3. No transient output in repository root.
+4. Terminal captures and simulation outputs must stay in `tests/` or `perfops/`.
+
+## 10. Compliance Enforcement
+
+1. Canon invariants are machine-verified via `tools/verify_canon.ps1`.
+2. Checksum baseline is tracked in `canon/checksums.sha256`.
+3. Git hooks are installed through `tools/install_hooks.ps1`.
+4. Hook blocks canon/tenet edits unless `HIGHZ_ALLOW_CANON_EDIT=1`.
+5. Hook blocks guarded core edits unless `HIGHZ_ALLOW_CORE_EDIT=1`.
+6. Verifier reports `TENET_IMPACT` from touched files for every hook invocation.
+
+## 11. Change Workflow
+
+1. Emit Tenet Impact Notice.
+2. Propose change scope.
+3. Receive matching authorization.
+4. Implement only within approved scope.
+5. Update `APPEND.md` if canon/snapshot impact exists.
+6. Run verifier when execution approval includes command execution.

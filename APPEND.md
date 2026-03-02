@@ -1,31 +1,110 @@
-# HighZ Architecture Staging Area (APPEND)
+# HighZ Staging Queue (APPEND)
 
-This document is the **exclusive authorized location** for agents to propose architectural changes, structural updates, or logic refinements meant for `SNAPSHOT.md` or `TECH_SPEC.md`. 
+Purpose: exclusive staging area for proposed updates to `TECH_SPEC.md` and `snapshot.md`.
 
-**Governance Rules:**
-1. Agents have **no write access** to `SNAPSHOT.md` or `TECH_SPEC.md`.
-2. All proposed updates must be appended to this file for manual review and merging by the project lead.
-3. This process ensures the integrity of the frozen core while allowing for documented architectural evolution.
+Status codes:
+- `PROPOSED`
+- `APPROVED`
+- `IMPLEMENTED`
+- `REJECTED`
 
 ---
 
-## 1. PROPOSED AMENDMENTS TO SNAPSHOT.md
-*(Should contribute to the bootstrap manifest and directory structure only)*
+## Entry Template
 
-### 1.1 Add ROADMAP.md to Architectural Manifest
-**Proposed Change:** Update Section 4 (Telemetry & Reporting Infrastructure) or a new section to include `ROADMAP.md`.
-**Rationale:** The `ROADMAP.md` file defines the strategic optimization phases and performance philosophy of the engine, serving as a critical meta-documentation component for long-term development.
+- ID:
+- Date:
+- Target: `TECH_SPEC.md` | `snapshot.md` | both
+- Type: Canon change | Snapshot change | Clarification
+- Status:
+- TENET_IMPACT: NONE | POTENTIAL | REQUIRES_CANON_CHANGE
+- TENETS_AFFECTED: <list or NONE>
+- AUTH_PATH: APPROVED | DO: CORE_EDIT | DO: CANON_CHANGE
+- CORE_SCOPE_REQUIRED: YES | NO
+- Proposal:
+- Rationale:
+- Implementation scope:
+- Verification method:
 
-### 1.2 Update Core Data Structures to Bit-Vectoring
-**Proposed Change:** Update Section 5 (Breadboard Core Data Structures) to reflect the replacement of the `dirty_nets` stack with the `dirty_vector` (64-bit aligned bitmask array).
-**Rationale:** Phase 3 of the roadmap has optimized dirty net tracking from an $O(D)$ stack to a hardware-accelerated $O(N/64)$ bit-vector scan.
+---
 
-## 2. PROPOSED AMENDMENTS TO TECH_SPEC.md
-*(Should focus on API, algorithms, logic models, and metric definitions)*
+## Active Entries
 
-### 2.1 Refactor Melt-Phase & Resolution Logic
-**Proposed Change:** Update Section 5 (Melt-Phase & Resolution Logic) to describe the "Scan-and-Skip" bit-vector mechanism and the branchless `mark_net_dirty` implementation.
-**Rationale:** Eliminates pipeline stalls identified in the `s526` sentinel analysis and improves performance in designs with high event density.
+- ID: RGR-0001
+- Date: 2026-03-02
+- Target: both
+- Type: Governance reset
+- Status: IMPLEMENTED
+- TENET_IMPACT: NONE
+- TENETS_AFFECTED: NONE
+- AUTH_PATH: APPROVED
+- CORE_SCOPE_REQUIRED: NO
+- Proposal: Re-separate canon, bootstrap snapshot, and historical narrative. Add machine-verifiable canon enforcement.
+- Rationale: Prevent narrative drift and preserve non-negotiable engine tenets.
+- Implementation scope: `AGENTS.md`, `TECH_SPEC.md`, `snapshot.md`, `HISTORY.md`, `ROADMAP.md`, `canon/*`, `tools/verify_canon.ps1`, `tools/install_hooks.ps1`, `.githooks/pre-commit`, `Makefile`.
+- Verification method: static review plus `tools/verify_canon.ps1 -CheckHashes`.
 
-## 3. OTHER PROPOSED AMENDMENTS
-*(General procedural or roadmap adjustments)*
+- ID: RGR-0002
+- Date: 2026-03-02
+- Target: governance artifacts
+- Type: Clarification
+- Status: IMPLEMENTED
+- TENET_IMPACT: NONE
+- TENETS_AFFECTED: NONE
+- AUTH_PATH: APPROVED
+- CORE_SCOPE_REQUIRED: NO
+- Proposal: Add mandatory Tenet Impact Notice and two-tier core authorization (`CORE_EDIT`, `CANON_CHANGE`) with hook enforcement.
+- Rationale: Make authorization intent explicit before edits and prevent accidental core drift.
+- Implementation scope: `AGENTS.md`, `APPEND.md`, `canon/core_invariants.json`, `tools/verify_canon.ps1`, `.githooks/*`, `tools/install_hooks.ps1`, `Makefile`, `docs/CHANGE_SCOPE.md`.
+- Verification method: static review and verifier impact output check.
+
+- ID: RGR-0003
+- Date: 2026-03-02
+- Target: execution + tooling
+- Type: Optimization pass
+- Status: IMPLEMENTED
+- TENET_IMPACT: POTENTIAL
+- TENETS_AFFECTED: NONE
+- AUTH_PATH: DO: CORE_EDIT
+- CORE_SCOPE_REQUIRED: YES
+- Proposal: Phase 5 MVP combinational fast-path with link-time region topo metadata and runtime mode-gated execution (`OFF`, `ON_VERIFY`, `ON`).
+- Rationale: Reduce combinational convergence work while preserving delta-engine correctness as the governing contract.
+- Implementation scope: `includes/highz.h`, `core/compiler.c`, `core/linker.c`, `core/breadboard.c`, `tools/iscas_parser.c`, `tests/iscas_runner.c`, `ROADMAP.md`.
+- Verification method: `FASTPATH_ON_VERIFY` dual-run output comparison with diagnostics at `tests/fastpath_verify_mismatch.log`.
+- Notes: Activation is intentionally conservative in MVP (default `OFF`, high active-gate threshold) to avoid regressions before dedicated PERFOP tuning.
+
+- ID: RGR-0004
+- Date: 2026-03-02
+- Target: execution fast-path tuning
+- Type: Optimization pass
+- Status: IMPLEMENTED
+- TENET_IMPACT: POTENTIAL
+- TENETS_AFFECTED: NONE
+- AUTH_PATH: DO: CORE_EDIT
+- CORE_SCOPE_REQUIRED: YES
+- Proposal: Phase 5 tuning pass to reduce fast-path runtime overhead using idempotent region dirty queues and link-time precomputed boundary metadata.
+- Rationale: Shift heavy eligibility/boundary logic to link-time and make runtime decision cost proportional to touched work.
+- Implementation scope: `includes/highz.h`, `core/compiler.c`, `core/linker.c`, `core/breadboard.c`.
+- Verification method: `--fastpath=verify` full ISCAS sweep (10/10 pass, zero mismatches) + `make verify_canon`.
+- Notes: Activation guard reduced from 4096 to 3072. Runtime bookkeeping now uses stale-boundary recomputation to avoid per-net overhead when fast-path is inactive.
+
+- ID: RGR-0005
+- Date: 2026-03-02
+- Target: execution fast-path tuning
+- Type: Optimization pass
+- Status: IMPLEMENTED
+- TENET_IMPACT: POTENTIAL
+- TENETS_AFFECTED: NONE
+- AUTH_PATH: DO: CORE_EDIT
+- CORE_SCOPE_REQUIRED: YES
+- Proposal: Adaptive region engage (dense-region topo engage, sparse-region per-gate fallback) with idempotent region dirty queueing.
+- Rationale: Avoid paying full-region topo cost when only a sparse subset of gates is scheduled in a delta.
+- Implementation scope: `includes/highz.h`, `core/compiler.c`, `core/linker.c`, `core/breadboard.c`.
+- Verification method: `--fastpath=verify` full ISCAS sweep + `make verify_canon`.
+- Notes: Correctness is clean. Perf improved versus prior pass but remains slightly negative ON vs OFF on sentinel comb circuits (roughly low-single-digit percent), so Phase 5 remains tuning-in-progress.
+
+---
+
+## Proposed (Open)
+
+- None.
