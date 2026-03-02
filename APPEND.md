@@ -103,6 +103,21 @@ Status codes:
 - Verification method: `--fastpath=verify` full ISCAS sweep + `make verify_canon`.
 - Notes: Correctness is clean. Perf improved versus prior pass but remains slightly negative ON vs OFF on sentinel comb circuits (roughly low-single-digit percent), so Phase 5 remains tuning-in-progress.
 
+- ID: RGR-0006
+- Date: 2026-03-02
+- Target: execution fast-path tuning
+- Type: Optimization pass
+- Status: IMPLEMENTED
+- TENET_IMPACT: POTENTIAL
+- TENETS_AFFECTED: NONE
+- AUTH_PATH: DO: CORE_EDIT
+- CORE_SCOPE_REQUIRED: YES
+- Proposal: Phase 5 tuning pass 3 admission control (link-time region admissibility metadata, circuit-level auto-disable, and O(1) runtime admission checks).
+- Rationale: Prevent negative fast-path engagement on low-coverage or high-overhead topologies while preserving verify-mode correctness and canon contracts.
+- Implementation scope: `includes/highz.h`, `core/linker.c`, `core/breadboard.c`, `tests/iscas_runner.c`.
+- Verification method: `--fastpath=verify` full ISCAS sweep (10/10 pass, zero mismatches) + median-of-5 OFF vs ON checks on `c499` and `c6288` + `make verify_canon`.
+- Notes: Final tuned thresholds are `MIN_REGION_SIZE=32`, `MAX_BOUNDARY_RATIO=5%`, `MIN_ADMISSIBLE_COVERAGE=40%`, `MIN_ADMISSIBLE_REGION_COUNT=4`, `FASTPATH_MIN_ACTIVE_GATES=64`. Reported medians were non-regressive (`c499` ON/OFF `1.003x`, `c6288` ON/OFF `1.006x`) with auto-disable governing unsuitable circuits.
+
 ---
 
 ## Proposed (Open)

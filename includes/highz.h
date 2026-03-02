@@ -115,8 +115,11 @@ typedef struct Breadboard
 
 	uint8_t   fastpath_mode;
 	uint8_t   fastpath_boundary_stale;
-	uint8_t   reserved_flags[2];
+	uint8_t   fastpath_circuit_enabled;
+	uint8_t   reserved_flags[1];
 	uint32_t  fastpath_region_count;
+	uint32_t  fastpath_admissible_gate_count;
+	uint32_t  fastpath_admissible_coverage_bp;
 	uint32_t* gate_region_ids;
 	uint32_t* fastpath_region_offsets;
 	uint32_t* fastpath_region_order;

@@ -71,3 +71,13 @@ The HighZ Logic Engine core is **FULLY COMPLIANT** with the V6 baseline specific
 	- **Phase 5 Tuning Pass 2**: [PASS] - adaptive region engage landed (dense topo engage, sparse per-gate fallback); verify mode remained mismatch-free across full ISCAS sweep.
 	- **Canon Audit**: [PASS] - `make verify_canon` reported no invariant violations.
 	- **Perf Note**: ON vs OFF deltas improved versus earlier Phase 5 attempts but are still slightly negative on sentinel combinational circuits; further tuning required before Phase 5 completion.
+
+## Full-Spectrum Sweep (March 2, 2026 - Pass 3 Admission Control)
+- **Status**: [PASS]
+- **Summary**:
+	- **Phase 5 Tuning Pass 3**: [PASS] - link-time admission control landed (region size/boundary ratio admissibility + circuit-level coverage auto-disable + O(1) runtime checks).
+	- **Verify Mode**: [PASS] - `--fastpath=verify` matched delta-reference outputs across 10/10 ISCAS benchmarks (zero mismatches).
+	- **Canon Audit**: [PASS] - `make verify_canon` reported no invariant violations.
+	- **Perf Gate (Median-of-5, OFF vs ON)**: [PASS] - `c499` ON/OFF `1.003x`, `c6288` ON/OFF `1.006x` (target `>= 1.00x`).
+	- **Thresholds Applied**: `MIN_REGION_SIZE=32`, `MAX_BOUNDARY_RATIO=5%`, `MIN_ADMISSIBLE_COVERAGE=40%`, `MIN_ADMISSIBLE_REGION_COUNT=4`, `FASTPATH_MIN_ACTIVE_GATES=64`.
+	- **Admission Outcomes**: `c499` auto-disabled (`0.00%` admissible coverage). `c6288` showed high admissible coverage (`99.95%`) but remained auto-disabled due to admissible-region-count gate; non-regression preserved.

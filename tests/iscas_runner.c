@@ -607,6 +607,11 @@ int main(int argc, char** argv)
 	printf("Percentiles (us): pMin=%.2f, p50=%.2f, p95=%.2f, p99=%.2f, pMax=%.2f\n", tel.pMin, tel.p50, tel.p95, tel.p99, tel.pMax);
 	printf("RSS: %ldKB\n", tel.max_rss_kb);
 	printf("FastPath Mode: %s\n", run_cfg.mode == FASTPATH_OFF ? "OFF" : (run_cfg.mode == FASTPATH_ON ? "ON" : "ON_VERIFY"));
+	printf("FastPath Circuit Enabled: %s, Admissible Coverage: %.2f%% (%u/%u)\n",
+		netlist.bb.fastpath_circuit_enabled ? "YES" : "NO",
+		(double)netlist.bb.fastpath_admissible_coverage_bp / 100.0,
+		netlist.bb.fastpath_admissible_gate_count,
+		netlist.bb.gate_count);
 
 	ensure_phase_header("tests/bench_history.log", run_cfg.phase_label);
 

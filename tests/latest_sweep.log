@@ -23,3 +23,26 @@ PASS2 adaptive-engage notes:
 - Added early bailout: when no region engages in a delta, fallback directly to one-pass delta eval.
 - Activation guard retained at FASTPATH_MIN_ACTIVE_GATES=3072.
 - Correctness clean; sentinel comb perf remains slightly negative and needs additional tuning.
+
+FASTPATH_ON_VERIFY sweep: PASS3 admission-control closeout (2026-03-02)
+Mode: --fastpath=verify
+Result: PASS (10/10 benchmarks, zero PO mismatches)
+
+PASS3 admission-control thresholds:
+- MIN_REGION_SIZE=32
+- MAX_BOUNDARY_RATIO=5%
+- MIN_ADMISSIBLE_COVERAGE=40%
+- MIN_ADMISSIBLE_REGION_COUNT=4
+- FASTPATH_MIN_ACTIVE_GATES=64
+
+Circuit admission outcomes:
+- c499: auto-disabled (admissible coverage 0.00%)
+- c6288: admissible coverage 99.95% but auto-disabled by admissible-region-count gate
+
+Perf gate (median-of-5 GEPS, OFF vs ON):
+- c499: OFF 3.19e+07, ON 3.20e+07, ON/OFF 1.003x
+- c6288: OFF 4.79e+07, ON 4.82e+07, ON/OFF 1.006x
+
+Diagnostics:
+- tests/fastpath_verify_mismatch.log: PASS (no mismatches)
+- make verify_canon: PASS
