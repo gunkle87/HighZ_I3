@@ -2,37 +2,90 @@
 #include <limits.h>
 #include <stdlib.h>
 #include <string.h>
+#include <malloc.h>
+
+#define ALIGN_64(x) (((x) + 63) & ~63)
 
 int init_breadboard(Breadboard* bb, uint32_t net_count, uint32_t gate_count, uint32_t pin_count, uint32_t adj_count)
 	{
-	uint32_t packed_net_bytes = (net_count + 1) >> 1;
 	memset(bb, 0, sizeof(Breadboard));
 
 	bb->net_count = net_count;
 	bb->gate_count = gate_count;
 
-	bb->net_matrix = (uint8_t*)calloc(packed_net_bytes, sizeof(uint8_t));
+	if (net_count > 0)
+		{
+		bb->net_melt = (NetMelt*)_aligned_malloc(ALIGN_64(net_count * sizeof(NetMelt)), 64);
+		if (bb->net_melt) memset(bb->net_melt, 0, net_count * sizeof(NetMelt));
+		}
 	
-	bb->net_matrix_physical = (uint8_t*)malloc(net_count * sizeof(uint8_t));
-	bb->net_dirty = (uint8_t*)calloc(net_count, sizeof(uint8_t));
-	bb->dirty_nets = (uint32_t*)malloc(net_count * sizeof(uint32_t));
+	if (gate_count > 0)
+		{
+		size_t sz_types   = ALIGN_64(gate_count * sizeof(uint8_t));
+		size_t sz_outputs = ALIGN_64(gate_count * sizeof(uint32_t));
+		size_t sz_offsets = ALIGN_64(gate_count * sizeof(uint32_t));
+		size_t sz_counts  = ALIGN_64(gate_count * sizeof(uint32_t));
+		size_t sz_states  = ALIGN_64(gate_count * sizeof(uint8_t));
+		size_t sz_touches = ALIGN_64(gate_count * sizeof(uint32_t));
+		size_t sz_funcs   = ALIGN_64(gate_count * sizeof(EvalFunc));
 
-	bb->net_adj_offsets = (uint32_t*)calloc(net_count, sizeof(uint32_t));
-	bb->net_adj_counts = (uint32_t*)calloc(net_count, sizeof(uint32_t));
-	
-	bb->gate_matrix = (Gate*)malloc(gate_count * sizeof(Gate));
-	bb->pin_array = (uint32_t*)malloc(pin_count * sizeof(uint32_t));
-	bb->adj_array = (uint32_t*)malloc(adj_count * sizeof(uint32_t));
+		size_t total_hot_size = sz_types + sz_outputs + sz_offsets + sz_counts + sz_states + sz_touches + sz_funcs;
+		bb->gate_hot_block = _aligned_malloc(total_hot_size, 64);
 
-	bb->current_stack = (uint32_t*)malloc(gate_count * sizeof(uint32_t));
-	bb->next_stack = (uint32_t*)malloc(gate_count * sizeof(uint32_t));
+		if (bb->gate_hot_block)
+			{
+			memset(bb->gate_hot_block, 0, total_hot_size);
+			uint8_t* ptr = (uint8_t*)bb->gate_hot_block;
+			bb->gate_types         = ptr; ptr += sz_types;
+			bb->gate_output_nets   = (uint32_t*)ptr; ptr += sz_outputs;
+			bb->gate_input_offsets = (uint32_t*)ptr; ptr += sz_offsets;
+			bb->gate_input_counts  = (uint32_t*)ptr; ptr += sz_counts;
+			bb->gate_last_states   = ptr; ptr += sz_states;
+			bb->gate_last_touches  = (uint32_t*)ptr; ptr += sz_touches;
+			bb->gate_eval_funcs    = (EvalFunc*)ptr;
+			}
 
-	if ((packed_net_bytes > 0 && bb->net_matrix == NULL) ||
-		(net_count > 0 && (bb->net_matrix_physical == NULL || bb->net_dirty == NULL || bb->dirty_nets == NULL ||
-						   bb->net_adj_offsets == NULL || bb->net_adj_counts == NULL)) ||
-		(gate_count > 0 && (bb->gate_matrix == NULL || bb->current_stack == NULL || bb->next_stack == NULL)) ||
-		(pin_count > 0 && bb->pin_array == NULL) ||
-		(adj_count > 0 && bb->adj_array == NULL))
+		}
+
+	if (net_count > 0)
+		{
+		bb->net_adj_offsets = (uint32_t*)_aligned_malloc(ALIGN_64(net_count * sizeof(uint32_t)), 64);
+		bb->net_adj_counts  = (uint32_t*)_aligned_malloc(ALIGN_64(net_count * sizeof(uint32_t)), 64);
+		bb->dirty_nets      = (uint32_t*)_aligned_malloc(ALIGN_64(net_count * sizeof(uint32_t)), 64);
+		if (bb->net_adj_offsets) memset(bb->net_adj_offsets, 0, net_count * sizeof(uint32_t));
+		if (bb->net_adj_counts)  memset(bb->net_adj_counts,  0, net_count * sizeof(uint32_t));
+		if (bb->dirty_nets)      memset(bb->dirty_nets,      0, net_count * sizeof(uint32_t));
+		}
+
+	if (pin_count > 0)
+		{
+		bb->pin_array = (uint32_t*)_aligned_malloc(ALIGN_64(pin_count * sizeof(uint32_t)), 64);
+		if (bb->pin_array) memset(bb->pin_array, 0, pin_count * sizeof(uint32_t));
+		}
+
+	if (adj_count > 0)
+		{
+		bb->adj_array = (uint32_t*)_aligned_malloc(ALIGN_64(adj_count * sizeof(uint32_t)), 64);
+		if (bb->adj_array) memset(bb->adj_array, 0, adj_count * sizeof(uint32_t));
+		}
+
+	if (gate_count > 0)
+		{
+		bb->current_stack = (uint32_t*)_aligned_malloc(ALIGN_64(gate_count * sizeof(uint32_t)), 64);
+		bb->next_stack    = (uint32_t*)_aligned_malloc(ALIGN_64(gate_count * sizeof(uint32_t)), 64);
+		if (bb->current_stack) memset(bb->current_stack, 0, gate_count * sizeof(uint32_t));
+		if (bb->next_stack)    memset(bb->next_stack,    0, gate_count * sizeof(uint32_t));
+		}
+
+	if ((net_count > 0 && !bb->net_melt) || 
+		(gate_count > 0 && !bb->gate_hot_block) || 
+		(net_count > 0 && !bb->net_adj_offsets) || 
+		(net_count > 0 && !bb->net_adj_counts) || 
+		(pin_count > 0 && !bb->pin_array) || 
+		(adj_count > 0 && !bb->adj_array) || 
+		(gate_count > 0 && !bb->current_stack) || 
+		(gate_count > 0 && !bb->next_stack) || 
+		(net_count > 0 && !bb->dirty_nets))
 		{
 		destroy_breadboard(bb);
 		return -1;
@@ -47,16 +100,23 @@ int init_breadboard(Breadboard* bb, uint32_t net_count, uint32_t gate_count, uin
 	bb->total_delta_cycles = 0;
 	bb->total_gate_evals = 0;
 
-	memset(bb->net_matrix, 0, packed_net_bytes);
-	for (uint32_t i = 0; i < net_count; i++)
+	if (bb->net_melt)
 		{
-		bb->net_matrix_physical[i] = STATE_UNINIT;
+		for (uint32_t i = 0; i < net_count; i++)
+			{
+			bb->net_melt[i].physical = STATE_UNINIT;
+			}
+
 		}
 
-	for (uint32_t i = 0; i < gate_count; i++)
+	if (bb->gate_hot_block)
 		{
-		bb->gate_matrix[i].last_touch = UINT32_MAX;
-		bb->gate_matrix[i].last_state = STATE_UNINIT;
+		for (uint32_t i = 0; i < gate_count; i++)
+			{
+			bb->gate_last_touches[i] = UINT32_MAX;
+			bb->gate_last_states[i]  = STATE_UNINIT;
+			}
+
 		}
 
 	return 0;
@@ -64,15 +124,15 @@ int init_breadboard(Breadboard* bb, uint32_t net_count, uint32_t gate_count, uin
 
 void destroy_breadboard(Breadboard* bb)
 	{
-	free(bb->net_matrix);
-	free(bb->net_matrix_physical);
-	free(bb->net_dirty);
-	free(bb->dirty_nets);
-	free(bb->net_adj_offsets);
-	free(bb->net_adj_counts);
-	free(bb->gate_matrix);
-	free(bb->pin_array);
-	free(bb->adj_array);
-	free(bb->current_stack);
-	free(bb->next_stack);
+	if (bb->net_melt)          _aligned_free(bb->net_melt);
+	if (bb->gate_hot_block)    _aligned_free(bb->gate_hot_block);
+	if (bb->net_adj_offsets)   _aligned_free(bb->net_adj_offsets);
+	if (bb->net_adj_counts)    _aligned_free(bb->net_adj_counts);
+	if (bb->pin_array)         _aligned_free(bb->pin_array);
+	if (bb->adj_array)         _aligned_free(bb->adj_array);
+	if (bb->current_stack)     _aligned_free(bb->current_stack);
+	if (bb->next_stack)        _aligned_free(bb->next_stack);
+	if (bb->dirty_nets)        _aligned_free(bb->dirty_nets);
+	
+	memset(bb, 0, sizeof(Breadboard));
 	}

@@ -15,13 +15,13 @@ int main(void)
 		return 1;
 		}
 
-	bb.gate_matrix[0].output_net = 0;
-	bb.gate_matrix[1].output_net = 1;
-	bb.gate_matrix[2].output_net = 2;
+	bb.gate_output_nets[0] = 0;
+	bb.gate_output_nets[1] = 1;
+	bb.gate_output_nets[2] = 2;
 
-	bind_gate_function(&bb.gate_matrix[0], GATE_NOT);
-	bind_gate_function(&bb.gate_matrix[1], GATE_NOT);
-	bind_gate_function(&bb.gate_matrix[2], GATE_NOT);
+	bind_gate_function(&bb, 0, GATE_NOT);
+	bind_gate_function(&bb, 1, GATE_NOT);
+	bind_gate_function(&bb, 2, GATE_NOT);
 
 	if (link_pins(&bb, 0, gate0_input, 1) != 0)
 		{
@@ -54,7 +54,7 @@ int main(void)
 	bb.net_adj_counts[1] = 1;
 	bb.net_adj_counts[2] = 1;
 
-	bb.net_matrix_physical[0] = STATE_S_HIGH;
+	bb.net_melt[0].physical = STATE_S_HIGH;
 	bb.current_stack[bb.current_top++] = 1;
 
 	for (uint32_t i = 0; i < 10; i++)
@@ -62,9 +62,9 @@ int main(void)
 		step_delta(&bb);
 		printf("delta %u: n0=%u n1=%u n2=%u\n",
 			i + 1,
-			bb.net_matrix_physical[0],
-			bb.net_matrix_physical[1],
-			bb.net_matrix_physical[2]);
+			bb.net_melt[0].physical,
+			bb.net_melt[1].physical,
+			bb.net_melt[2].physical);
 		}
 
 	destroy_breadboard(&bb);

@@ -117,8 +117,8 @@ static int run_binary_case(const GateSpec* gate, uint8_t a_state, uint8_t b_stat
 		return 1;
 		}
 
-	bb.gate_matrix[0].output_net = 2u;
-	bind_gate_function(&bb.gate_matrix[0], gate->type);
+	bb.gate_output_nets[0] = 2u;
+	bind_gate_function(&bb, 0u, gate->type);
 	if (link_pins(&bb, 0u, inputs, 2u) != 0)
 		{
 		printf("FAIL link for %s (%s,%s)\n", gate->name, state_name(a_state), state_name(b_state));
@@ -126,12 +126,12 @@ static int run_binary_case(const GateSpec* gate, uint8_t a_state, uint8_t b_stat
 		return 1;
 		}
 
-	bb.net_matrix_physical[0] = a_state;
-	bb.net_matrix_physical[1] = b_state;
-	bb.net_matrix_physical[2] = STATE_UNINIT;
+	bb.net_melt[0].physical = a_state;
+	bb.net_melt[1].physical = b_state;
+	bb.net_melt[2].physical = STATE_UNINIT;
 	bb.current_stack[bb.current_top++] = 0u;
 	step_delta(&bb);
-	actual = bb.net_matrix_physical[2];
+	actual = bb.net_melt[2].physical;
 	destroy_breadboard(&bb);
 	if (actual != expected)
 		{
@@ -161,8 +161,8 @@ static int run_tristate_en_low_case(uint8_t data_state)
 		return 1;
 		}
 
-	bb.gate_matrix[0].output_net = 2u;
-	bind_gate_function(&bb.gate_matrix[0], GATE_TRISTATE);
+	bb.gate_output_nets[0] = 2u;
+	bind_gate_function(&bb, 0u, GATE_TRISTATE);
 	if (link_pins(&bb, 0u, inputs, 2u) != 0)
 		{
 		printf("FAIL link for TRISTATE EN=0 DATA=%s\n", state_name(data_state));
@@ -170,12 +170,12 @@ static int run_tristate_en_low_case(uint8_t data_state)
 		return 1;
 		}
 
-	bb.net_matrix_physical[0] = data_state;
-	bb.net_matrix_physical[1] = STATE_S_LOW;
-	bb.net_matrix_physical[2] = STATE_S_HIGH;
+	bb.net_melt[0].physical = data_state;
+	bb.net_melt[1].physical = STATE_S_LOW;
+	bb.net_melt[2].physical = STATE_S_HIGH;
 	bb.current_stack[bb.current_top++] = 0u;
 	step_delta(&bb);
-	actual = bb.net_matrix_physical[2];
+	actual = bb.net_melt[2].physical;
 	destroy_breadboard(&bb);
 	if (actual != expected)
 		{
@@ -201,12 +201,12 @@ static int run_pull_case(uint8_t gate_type, const char* gate_name, uint8_t expec
 		return 1;
 		}
 
-	bb.gate_matrix[0].output_net = 0u;
-	bind_gate_function(&bb.gate_matrix[0], (GateType)gate_type);
-	bb.net_matrix_physical[0] = STATE_HI_Z;
+	bb.gate_output_nets[0] = 0u;
+	bind_gate_function(&bb, 0u, (GateType)gate_type);
+	bb.net_melt[0].physical = STATE_HI_Z;
 	bb.current_stack[bb.current_top++] = 0u;
 	step_delta(&bb);
-	actual = bb.net_matrix_physical[0];
+	actual = bb.net_melt[0].physical;
 	destroy_breadboard(&bb);
 	if (actual != expected)
 		{
@@ -227,17 +227,17 @@ static int run_dff_p_case()
 	Breadboard bb;
 	uint32_t inputs[2] = { 0u, 1u };
 	if (init_breadboard(&bb, 3u, 1u, 2u, 0u) != 0) return 1;
-	bb.gate_matrix[0].output_net = 2u;
-	bind_gate_function(&bb.gate_matrix[0], GATE_DFF_P);
+	bb.gate_output_nets[0] = 2u;
+	bind_gate_function(&bb, 0u, GATE_DFF_P);
 	link_pins(&bb, 0u, inputs, 2u);
-	bb.net_matrix_physical[0] = STATE_S_LOW;
-	bb.net_matrix_physical[1] = STATE_S_HIGH;
+	bb.net_melt[0].physical = STATE_S_LOW;
+	bb.net_melt[1].physical = STATE_S_HIGH;
 	bb.current_stack[bb.current_top++] = 0u;
 	step_delta(&bb);
-	bb.net_matrix_physical[0] = STATE_S_HIGH;
+	bb.net_melt[0].physical = STATE_S_HIGH;
 	bb.current_stack[bb.current_top++] = 0u;
 	step_delta(&bb);
-	uint8_t res = (bb.net_matrix_physical[2] == STATE_S_HIGH) ? 0 : 1;
+	uint8_t res = (bb.net_melt[2].physical == STATE_S_HIGH) ? 0 : 1;
 	destroy_breadboard(&bb);
 	return res;
 	}
@@ -247,16 +247,16 @@ static int run_dff_stable_case()
 	Breadboard bb;
 	uint32_t inputs[2] = { 0u, 1u };
 	if (init_breadboard(&bb, 3u, 1u, 2u, 0u) != 0) return 1;
-	bb.gate_matrix[0].output_net = 2u;
-	bind_gate_function(&bb.gate_matrix[0], GATE_DFF_P);
+	bb.gate_output_nets[0] = 2u;
+	bind_gate_function(&bb, 0u, GATE_DFF_P);
 	link_pins(&bb, 0u, inputs, 2u);
-	bb.net_matrix_physical[0] = STATE_S_HIGH;
-	bb.net_matrix_physical[1] = STATE_S_LOW;
-	bb.gate_matrix[0].last_state = STATE_S_HIGH;
-	bb.net_matrix_physical[2] = STATE_S_HIGH;
+	bb.net_melt[0].physical = STATE_S_HIGH;
+	bb.net_melt[1].physical = STATE_S_LOW;
+	bb.gate_last_states[0] = STATE_S_HIGH;
+	bb.net_melt[2].physical = STATE_S_HIGH;
 	bb.current_stack[bb.current_top++] = 0u;
 	step_delta(&bb);
-	uint8_t res = (bb.net_matrix_physical[2] == STATE_S_HIGH) ? 0 : 1;
+	uint8_t res = (bb.net_melt[2].physical == STATE_S_HIGH) ? 0 : 1;
 	destroy_breadboard(&bb);
 	return res;
 	}
@@ -266,15 +266,15 @@ static int run_dff_ar_case()
 	Breadboard bb;
 	uint32_t inputs[3] = { 0u, 1u, 2u };
 	if (init_breadboard(&bb, 4u, 1u, 3u, 0u) != 0) return 1;
-	bb.gate_matrix[0].output_net = 3u;
-	bind_gate_function(&bb.gate_matrix[0], GATE_DFF_AR);
+	bb.gate_output_nets[0] = 3u;
+	bind_gate_function(&bb, 0u, GATE_DFF_AR);
 	link_pins(&bb, 0u, inputs, 3u);
-	bb.net_matrix_physical[0] = STATE_S_LOW;
-	bb.net_matrix_physical[1] = STATE_S_HIGH;
-	bb.net_matrix_physical[2] = STATE_S_HIGH;
+	bb.net_melt[0].physical = STATE_S_LOW;
+	bb.net_melt[1].physical = STATE_S_HIGH;
+	bb.net_melt[2].physical = STATE_S_HIGH;
 	bb.current_stack[bb.current_top++] = 0u;
 	step_delta(&bb);
-	uint8_t res = (bb.net_matrix_physical[3] == STATE_S_LOW) ? 0 : 1;
+	uint8_t res = (bb.net_melt[3].physical == STATE_S_LOW) ? 0 : 1;
 	destroy_breadboard(&bb);
 	return res;
 	}
@@ -284,14 +284,14 @@ static int run_dlatch_case()
 	Breadboard bb;
 	uint32_t inputs[2] = { 0u, 1u };
 	if (init_breadboard(&bb, 3u, 1u, 2u, 0u) != 0) return 1;
-	bb.gate_matrix[0].output_net = 2u;
-	bind_gate_function(&bb.gate_matrix[0], GATE_DLATCH);
+	bb.gate_output_nets[0] = 2u;
+	bind_gate_function(&bb, 0u, GATE_DLATCH);
 	link_pins(&bb, 0u, inputs, 2u);
-	bb.net_matrix_physical[0] = STATE_S_HIGH;
-	bb.net_matrix_physical[1] = STATE_S_LOW;
+	bb.net_melt[0].physical = STATE_S_HIGH;
+	bb.net_melt[1].physical = STATE_S_LOW;
 	bb.current_stack[bb.current_top++] = 0u;
 	step_delta(&bb);
-	uint8_t res = (bb.net_matrix_physical[2] == STATE_S_LOW) ? 0 : 1;
+	uint8_t res = (bb.net_melt[2].physical == STATE_S_LOW) ? 0 : 1;
 	destroy_breadboard(&bb);
 	return res;
 	}
@@ -301,17 +301,17 @@ static int run_sram_case()
 	Breadboard bb;
 	uint32_t inputs[2] = { 0u, 1u };
 	if (init_breadboard(&bb, 3u, 1u, 2u, 0u) != 0) return 1;
-	bb.gate_matrix[0].output_net = 2u;
-	bind_gate_function(&bb.gate_matrix[0], GATE_SRAM);
+	bb.gate_output_nets[0] = 2u;
+	bind_gate_function(&bb, 0u, GATE_SRAM);
 	link_pins(&bb, 0u, inputs, 2u);
-	bb.net_matrix_physical[0] = STATE_S_HIGH;
-	bb.net_matrix_physical[1] = STATE_S_HIGH;
+	bb.net_melt[0].physical = STATE_S_HIGH;
+	bb.net_melt[1].physical = STATE_S_HIGH;
 	bb.current_stack[bb.current_top++] = 0u;
 	step_delta(&bb);
-	bb.net_matrix_physical[0] = STATE_S_LOW;
+	bb.net_melt[0].physical = STATE_S_LOW;
 	bb.current_stack[bb.current_top++] = 0u;
 	step_delta(&bb);
-	uint8_t res = (bb.net_matrix_physical[2] == STATE_S_HIGH) ? 0 : 1;
+	uint8_t res = (bb.net_melt[2].physical == STATE_S_HIGH) ? 0 : 1;
 	destroy_breadboard(&bb);
 	return res;
 	}

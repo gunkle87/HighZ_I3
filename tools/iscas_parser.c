@@ -272,17 +272,16 @@ int parse_bench_file(const char* filename, BenchNetlist* netlist)
 
 				}
 
-			Gate* g = &netlist->bb.gate_matrix[current_gate];
-			g->output_net = out_id;
+			netlist->bb.gate_output_nets[current_gate] = out_id;
 
-			if (strcmp(func_name, "AND") == 0) bind_gate_function(g, GATE_AND);
-			else if (strcmp(func_name, "NAND") == 0) bind_gate_function(g, GATE_NAND);
-			else if (strcmp(func_name, "OR") == 0) bind_gate_function(g, GATE_OR);
-			else if (strcmp(func_name, "NOR") == 0) bind_gate_function(g, GATE_NOR);
-			else if (strcmp(func_name, "XOR") == 0) bind_gate_function(g, GATE_XOR);
-			else if (strcmp(func_name, "NOT") == 0) bind_gate_function(g, GATE_NOT);
-			else if (strcmp(func_name, "BUFF") == 0) bind_gate_function(g, GATE_OR);
-			else if (strcmp(func_name, "DFF") == 0) bind_gate_function(g, GATE_DFF_P);
+			if (strcmp(func_name, "AND") == 0) bind_gate_function(&netlist->bb, current_gate, GATE_AND);
+			else if (strcmp(func_name, "NAND") == 0) bind_gate_function(&netlist->bb, current_gate, GATE_NAND);
+			else if (strcmp(func_name, "OR") == 0) bind_gate_function(&netlist->bb, current_gate, GATE_OR);
+			else if (strcmp(func_name, "NOR") == 0) bind_gate_function(&netlist->bb, current_gate, GATE_NOR);
+			else if (strcmp(func_name, "XOR") == 0) bind_gate_function(&netlist->bb, current_gate, GATE_XOR);
+			else if (strcmp(func_name, "NOT") == 0) bind_gate_function(&netlist->bb, current_gate, GATE_NOT);
+			else if (strcmp(func_name, "BUFF") == 0) bind_gate_function(&netlist->bb, current_gate, GATE_OR);
+			else if (strcmp(func_name, "DFF") == 0) bind_gate_function(&netlist->bb, current_gate, GATE_DFF_P);
 
 			link_pins(&netlist->bb, current_gate, in_ids, in_count);
 

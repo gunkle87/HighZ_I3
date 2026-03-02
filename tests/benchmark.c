@@ -22,15 +22,15 @@ int main(void)
 	uint32_t dff2_in[2] = { 0, 5 }; // CLK, D2
 	uint32_t dff3_in[2] = { 0, 7 }; // CLK, D3
 	
-	bb.gate_matrix[0].output_net = 2; // Q0
-	bb.gate_matrix[1].output_net = 4; // Q1
-	bb.gate_matrix[2].output_net = 6; // Q2
-	bb.gate_matrix[3].output_net = 8; // Q3
+	bb.gate_output_nets[0] = 2; // Q0
+	bb.gate_output_nets[1] = 4; // Q1
+	bb.gate_output_nets[2] = 6; // Q2
+	bb.gate_output_nets[3] = 8; // Q3
 	
-	bind_gate_function(&bb.gate_matrix[0], GATE_DFF_P);
-	bind_gate_function(&bb.gate_matrix[1], GATE_DFF_P);
-	bind_gate_function(&bb.gate_matrix[2], GATE_DFF_P);
-	bind_gate_function(&bb.gate_matrix[3], GATE_DFF_P);
+	bind_gate_function(&bb, 0, GATE_DFF_P);
+	bind_gate_function(&bb, 1, GATE_DFF_P);
+	bind_gate_function(&bb, 2, GATE_DFF_P);
+	bind_gate_function(&bb, 3, GATE_DFF_P);
 	
 	link_pins(&bb, 0, dff0_in, 2);
 	link_pins(&bb, 1, dff1_in, 2);
@@ -39,38 +39,38 @@ int main(void)
 
 	// Gate 4: NOT (Q0 -> D0)
 	uint32_t not_in[1] = { 2 };
-	bb.gate_matrix[4].output_net = 1;
-	bind_gate_function(&bb.gate_matrix[4], GATE_NOT);
+	bb.gate_output_nets[4] = 1;
+	bind_gate_function(&bb, 4, GATE_NOT);
 	link_pins(&bb, 4, not_in, 1);
 
 	// Gate 5: XOR (Q1, Q0 -> D1)
 	uint32_t xor1_in[2] = { 4, 2 };
-	bb.gate_matrix[5].output_net = 3;
-	bind_gate_function(&bb.gate_matrix[5], GATE_XOR);
+	bb.gate_output_nets[5] = 3;
+	bind_gate_function(&bb, 5, GATE_XOR);
 	link_pins(&bb, 5, xor1_in, 2);
 
 	// Gate 6: AND (Q1, Q0 -> C1)
 	uint32_t and1_in[2] = { 4, 2 };
-	bb.gate_matrix[6].output_net = 9;
-	bind_gate_function(&bb.gate_matrix[6], GATE_AND);
+	bb.gate_output_nets[6] = 9;
+	bind_gate_function(&bb, 6, GATE_AND);
 	link_pins(&bb, 6, and1_in, 2);
 
 	// Gate 7: XOR (Q2, C1 -> D2)
 	uint32_t xor2_in[2] = { 6, 9 };
-	bb.gate_matrix[7].output_net = 5;
-	bind_gate_function(&bb.gate_matrix[7], GATE_XOR);
+	bb.gate_output_nets[7] = 5;
+	bind_gate_function(&bb, 7, GATE_XOR);
 	link_pins(&bb, 7, xor2_in, 2);
 
 	// Gate 8: AND (Q2, C1 -> C2)
 	uint32_t and2_in[2] = { 6, 9 };
-	bb.gate_matrix[8].output_net = 10;
-	bind_gate_function(&bb.gate_matrix[8], GATE_AND);
+	bb.gate_output_nets[8] = 10;
+	bind_gate_function(&bb, 8, GATE_AND);
 	link_pins(&bb, 8, and2_in, 2);
 
 	// Gate 9: XOR (Q3, C2 -> D3)
 	uint32_t xor3_in[2] = { 8, 10 };
-	bb.gate_matrix[9].output_net = 7;
-	bind_gate_function(&bb.gate_matrix[9], GATE_XOR);
+	bb.gate_output_nets[9] = 7;
+	bind_gate_function(&bb, 9, GATE_XOR);
 	link_pins(&bb, 9, xor3_in, 2);
 
 	// Adjacency Setup (Minimal for bench)
@@ -82,7 +82,7 @@ int main(void)
 	for (uint32_t i = 0; i < iterations; i++)
 		{
 		// Toggle Clock
-		bb.net_matrix_physical[0] = (i % 2) ? STATE_S_HIGH : STATE_S_LOW;
+		bb.net_melt[0].physical = (i % 2) ? STATE_S_HIGH : STATE_S_LOW;
 		
 		// Force all gates to evaluate
 		bb.current_top = 0;

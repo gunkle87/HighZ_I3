@@ -47,11 +47,10 @@ static void trigger_net(Breadboard* bb, uint32_t net_id)
 	for (uint32_t i = 0; i < count; i++)
 		{
 		uint32_t gate_id = bb->adj_array[start + i];
-		Gate* g = &bb->gate_matrix[gate_id];
-		if (g->last_touch != bb->current_tick_id)
+		if (bb->gate_last_touches[gate_id] != bb->current_tick_id)
 			{
 			bb->current_stack[bb->current_top++] = gate_id;
-			g->last_touch = bb->current_tick_id;
+			bb->gate_last_touches[gate_id] = bb->current_tick_id;
 			}
 
 		}
@@ -119,10 +118,11 @@ static void calculate_static_metrics(BenchNetlist* netlist, BenchmarkTelemetry* 
 	tel->max_fanin = 0;
 	for (uint32_t i = 0; i < bb->gate_count; i++)
 		{
-		uint32_t fi = bb->gate_matrix[i].input_count;
+		uint32_t fi = bb->gate_input_counts[i];
 		total_fanin += fi;
 		if (fi > tel->max_fanin) tel->max_fanin = fi;
-		if (bb->gate_matrix[i].type == GATE_DFF_P || bb->gate_matrix[i].type == GATE_DFF_N || bb->gate_matrix[i].type == GATE_DFF_AR)
+		uint8_t type = bb->gate_types[i];
+		if (type == GATE_DFF_P || type == GATE_DFF_N || type == GATE_DFF_AR)
 			{
 			tel->ff_count++;
 			}
@@ -150,13 +150,15 @@ static void calculate_static_metrics(BenchNetlist* netlist, BenchmarkTelemetry* 
 		changed = 0;
 		for (uint32_t i = 0; i < bb->gate_count; i++)
 			{
-			Gate* g = &bb->gate_matrix[i];
+			uint8_t type = bb->gate_types[i];
 			uint32_t max_in_level = 0;
-			if (g->type != GATE_DFF_P && g->type != GATE_DFF_N && g->type != GATE_DFF_AR)
+			if (type != GATE_DFF_P && type != GATE_DFF_N && type != GATE_DFF_AR)
 				{
-				for (uint32_t j = 0; j < g->input_count; j++)
+				uint32_t count = bb->gate_input_counts[i];
+				uint32_t offset = bb->gate_input_offsets[i];
+				for (uint32_t j = 0; j < count; j++)
 					{
-					uint32_t in_net = bb->pin_array[g->input_offset + j];
+					uint32_t in_net = bb->pin_array[offset + j];
 					if (net_levels[in_net] > max_in_level) max_in_level = net_levels[in_net];
 					}
 
@@ -166,9 +168,10 @@ static void calculate_static_metrics(BenchNetlist* netlist, BenchmarkTelemetry* 
 			if (new_level > gate_levels[i])
 				{
 				gate_levels[i] = new_level;
-				if (new_level > net_levels[g->output_net])
+				uint32_t out_net = bb->gate_output_nets[i];
+				if (new_level > net_levels[out_net])
 					{
-					net_levels[g->output_net] = new_level;
+					net_levels[out_net] = new_level;
 					}
 
 				changed = 1;
@@ -215,7 +218,10 @@ int main(int argc, char** argv)
 	srand(42);
 
 	uint8_t* prev_states = malloc(netlist.bb.net_count * sizeof(uint8_t));
-	memcpy(prev_states, netlist.bb.net_matrix_physical, netlist.bb.net_count);
+	for (uint32_t i = 0; i < netlist.bb.net_count; i++)
+		{
+		prev_states[i] = netlist.bb.net_melt[i].physical;
+		}
 
 	LARGE_INTEGER freq, start, end;
 	QueryPerformanceFrequency(&freq);
@@ -230,9 +236,9 @@ int main(int argc, char** argv)
 			{
 			uint32_t nid = netlist.pi_nets[i];
 			uint8_t val = (rand() % 2) ? STATE_S_HIGH : STATE_S_LOW;
-			if (netlist.bb.net_matrix_physical[nid] != val)
+			if (netlist.bb.net_melt[nid].physical != val)
 				{
-				netlist.bb.net_matrix_physical[nid] = val;
+				netlist.bb.net_melt[nid].physical = val;
 				trigger_net(&netlist.bb, nid);
 				}
 
@@ -241,14 +247,14 @@ int main(int argc, char** argv)
 		if (netlist.has_sequential)
 			{
 			uint32_t nid = netlist.global_clk_net;
-			netlist.bb.net_matrix_physical[nid] = STATE_S_HIGH;
+			netlist.bb.net_melt[nid].physical = STATE_S_HIGH;
 			trigger_net(&netlist.bb, nid);
 			while (netlist.bb.current_top > 0)
 				{
 				step_delta(&netlist.bb);
 				}
 
-			netlist.bb.net_matrix_physical[nid] = STATE_S_LOW;
+			netlist.bb.net_melt[nid].physical = STATE_S_LOW;
 			trigger_net(&netlist.bb, nid);
 			}
 
@@ -262,10 +268,11 @@ int main(int argc, char** argv)
 
 		for (uint32_t i = 0; i < netlist.bb.net_count; i++)
 			{
-			if (netlist.bb.net_matrix_physical[i] != prev_states[i])
+			uint8_t curr = netlist.bb.net_melt[i].physical;
+			if (curr != prev_states[i])
 				{
 				tel.total_events++;
-				prev_states[i] = netlist.bb.net_matrix_physical[i];
+				prev_states[i] = curr;
 				}
 
 			}

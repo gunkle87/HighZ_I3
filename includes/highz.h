@@ -43,52 +43,73 @@ typedef enum GateType
 
 struct Breadboard;
 
-typedef struct Gate
+typedef void (*EvalFunc)(uint32_t gate_id, struct Breadboard* bb);
+
+typedef struct NetMelt
 	{
-	uint8_t type;
-	uint8_t last_state;
-	uint32_t input_offset;
-	uint32_t input_count;
-	uint32_t output_net;
-	uint32_t last_touch;
-	void (*eval_func)(struct Gate*, struct Breadboard*);
-	} Gate;
+	uint8_t mailbag;        // 4-bit accumulation (expanded to 1-byte for speed)
+	uint8_t physical;       // 3-bit PhysicalState
+	uint8_t dirty;          // 1-bit dirty flag
+	uint8_t reserved;       // Padding for 4-byte struct alignment
+	} NetMelt;
 
 typedef struct Breadboard
 	{
-	uint8_t* net_matrix;
-	uint8_t* net_matrix_physical;
-	uint8_t* net_dirty;
-	uint32_t* dirty_nets;
-	uint32_t  dirty_top;
-	uint32_t  net_count;
+	// -------------------------------------------------------------------------
+	// HOT DATA: Evaluated every gate evaluation or net resolution
+	// -------------------------------------------------------------------------
 	
-	Gate* gate_matrix;
-	uint32_t  gate_count;
+	// Execution Stacks
+	uint32_t* current_stack;
+	uint32_t* next_stack;
+	uint32_t* dirty_nets;
+	uint32_t  current_top;
+	uint32_t  next_top;
+	uint32_t  dirty_top;
+	uint32_t  current_tick_id;
 
+	// Melt-Phase Data (Grouped & Aligned)
+	NetMelt*  net_melt;
+
+	// Gate SoA (Hot: types, output_nets, input_offsets are contiguous)
+	uint8_t*  gate_types;
+	uint32_t* gate_output_nets;
+	uint32_t* gate_input_offsets;
+	
+	uint32_t* gate_input_counts;
+	uint8_t*  gate_last_states;
+	uint32_t* gate_last_touches;
+	EvalFunc* gate_eval_funcs;
+
+	// Padding Buffer (64-byte boundary to prevent false sharing with cold data)
+	uint8_t   cold_padding[64];
+
+	// -------------------------------------------------------------------------
+	// COLD DATA: Topology & Metadata (Accessed during setup/triggering)
+	// -------------------------------------------------------------------------
+	
 	uint32_t* pin_array;
-	uint32_t  pin_top;
-	uint32_t  pin_capacity;
 	uint32_t* adj_array;
 	uint32_t* net_adj_offsets;
 	uint32_t* net_adj_counts;
-
-	uint32_t* current_stack;
-	uint32_t  current_top;
-	uint32_t* next_stack;
-	uint32_t  next_top;
-
-	uint32_t  current_tick_id;
+	
+	uint32_t  net_count;
+	uint32_t  gate_count;
+	uint32_t  pin_top;
+	uint32_t  pin_capacity;
 
 	uint64_t  total_delta_cycles;
 	uint64_t  total_gate_evals;
+
+	// Internal Pointers for Monolithic Aligned Blocks (for free() only)
+	void*     gate_hot_block;
 	} Breadboard;
 
 int init_breadboard(Breadboard* bb, uint32_t net_count, uint32_t gate_count, uint32_t pin_count, uint32_t adj_count);
 
 void destroy_breadboard(Breadboard* bb);
 
-void bind_gate_function(Gate* g, uint8_t type);
+void bind_gate_function(Breadboard* bb, uint32_t gate_id, uint8_t type);
 
 int link_pins(Breadboard* bb, uint32_t gate_id, uint32_t* inputs, uint32_t count);
 
