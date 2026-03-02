@@ -173,6 +173,7 @@ static int run_tristate_en_low_case(uint8_t data_state)
 	bb.net_melt[0].physical = data_state;
 	bb.net_melt[1].physical = STATE_S_LOW;
 	bb.net_melt[2].physical = STATE_S_HIGH;
+	bb.gate_last_states[0] = (0x02 << 4); // Initialize with High Rail (matches STATE_S_HIGH)
 	bb.current_stack[bb.current_top++] = 0u;
 	step_delta(&bb);
 	actual = bb.net_melt[2].physical;

@@ -81,7 +81,7 @@ void step_delta(Breadboard* bb)
 		if (type == GATE_DFF_P || type == GATE_DFF_N || type == GATE_DFF_AR || type == GATE_DLATCH)
 			{
 			uint32_t clk_net = bb->pin_array[bb->gate_input_offsets[gid]];
-			bb->gate_last_states[gid] = bb->net_melt[clk_net].physical;
+			bb->gate_last_states[gid] = (uint8_t)((bb->gate_last_states[gid] & 0xF0) | (bb->net_melt[clk_net].physical & 0x0F));
 			}
 		else if (type == GATE_SRAM)
 			{
@@ -89,7 +89,7 @@ void step_delta(Breadboard* bb)
 			if (is_high(bb->net_melt[we_net].physical))
 				{
 				uint32_t d_net = bb->pin_array[bb->gate_input_offsets[gid] + 1];
-				bb->gate_last_states[gid] = bb->net_melt[d_net].physical;
+				bb->gate_last_states[gid] = (uint8_t)((bb->gate_last_states[gid] & 0xF0) | (bb->net_melt[d_net].physical & 0x0F));
 				}
 
 			}
