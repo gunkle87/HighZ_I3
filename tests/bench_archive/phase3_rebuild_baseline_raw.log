@@ -1,0 +1,183 @@
+# Phase3 Rebuild Baseline Raw
+timestamp=2026-03-02 23:34:41 -06:00
+
+===== make clean =====
+del /Q bin\*.exe
+
+===== make all =====
+gcc -O3 -Wall -Wextra -Iincludes tests/primitive_validator.c core/breadboard.c core/compiler.c core/linker.c core/primitives.c -o bin/validator
+gcc -O3 -Wall -Wextra -Iincludes tests/oscillator_test.c core/breadboard.c core/compiler.c core/linker.c core/primitives.c -o bin/oscillator
+gcc -O3 -Wall -Wextra -Iincludes tests/benchmark.c core/breadboard.c core/compiler.c core/linker.c core/primitives.c -o bin/benchmark
+gcc -O3 -Wall -Wextra -Iincludes tests/iscas_runner.c tools/iscas_parser.c core/breadboard.c core/compiler.c core/linker.c core/primitives.c -o bin/iscas_runner -lpsapi
+
+===== make verify_canon =====
+[PASS] Found canon/core_invariants.json
+TENET_IMPACT: NONE
+TENETS_AFFECTED: NONE
+AUTH_PATH: APPROVED
+CORE_SCOPE_REQUIRED: NO
+[PASS] LANE_WL constant is canonical
+[PASS] LANE_WH constant is canonical
+[PASS] LANE_SL constant is canonical
+[PASS] LANE_SH constant is canonical
+[PASS] STATE_HI_Z mapping is canonical
+[PASS] STATE_W_LOW mapping is canonical
+[PASS] STATE_W_HIGH mapping is canonical
+[PASS] STATE_W_X mapping is canonical
+[PASS] STATE_UNINIT mapping is canonical
+[PASS] STATE_S_LOW mapping is canonical
+[PASS] STATE_S_HIGH mapping is canonical
+[PASS] STATE_S_X mapping is canonical
+[PASS] Resolve_LUT entry count is 16
+[PASS] step_delta signature is canonical
+[PASS] Evaluate phase loop is present
+[PASS] Melt/resolve dirty-vector scan is present
+[PASS] Event injection is present
+[PASS] Stack swap is present
+[PASS] Dual-rail conversion helper exists
+[PASS] eval_and exists
+[PASS] eval_or exists
+[PASS] eval_xor exists
+[PASS] eval_tristate exists
+[PASS] eval_dff_p exists
+[PASS] eval_sram exists
+Canon version: 1.1.0
+Canon verification PASSED
+
+===== validator =====
+primitive_validator: pass=107 fail=0 total=107
+
+===== oscillator =====
+delta 1: n0=6 n1=5 n2=4
+delta 2: n0=6 n1=5 n2=6
+delta 3: n0=5 n1=5 n2=6
+delta 4: n0=5 n1=6 n2=6
+delta 5: n0=5 n1=6 n2=5
+delta 6: n0=6 n1=6 n2=5
+delta 7: n0=6 n1=5 n2=5
+delta 8: n0=6 n1=5 n2=6
+delta 9: n0=5 n1=5 n2=6
+delta 10: n0=5 n1=6 n2=6
+
+===== benchmark =====
+Mean Delta Time: 79.00 ns
+
+===== iscas c17 =====
+Benchmark: benchmarks/c17.bench
+Gates: 6, Nets: 11, FFs: 0
+Logic Depth: 3, Latency: 0.19us/vector
+Logical Latency: 1.92 (Total Delta Cycles)
+Event Count: 4.24 (Total Gates Evaluated)
+CPU Latency: 186.36 (Nanoseconds)
+Refined ICF: 43.92ns/eval (Delta: -29.69%)
+GEPS: 2.28e+07 (Delta: +42.32%), Efficiency: 2.28e+07
+Percentiles (us): pMin=0.00, p50=0.10, p95=0.20, p99=0.20, pMax=2.70
+RSS: 3996KB
+
+===== iscas c432 =====
+Benchmark: benchmarks/c432.bench
+Gates: 160, Nets: 196, FFs: 0
+Logic Depth: 17, Latency: 4.30us/vector
+Logical Latency: 10.21 (Total Delta Cycles)
+Event Count: 151.42 (Total Gates Evaluated)
+CPU Latency: 4301.24 (Nanoseconds)
+Refined ICF: 28.41ns/eval (Delta: -10.87%)
+GEPS: 3.52e+07 (Delta: +12.11%), Efficiency: 3.52e+07
+Percentiles (us): pMin=1.00, p50=3.50, p95=5.90, p99=7.30, pMax=26.60
+RSS: 3984KB
+
+===== iscas c499 =====
+Benchmark: benchmarks/c499.bench
+Gates: 202, Nets: 243, FFs: 0
+Logic Depth: 11, Latency: 4.62us/vector
+Logical Latency: 8.73 (Total Delta Cycles)
+Event Count: 212.19 (Total Gates Evaluated)
+CPU Latency: 4623.21 (Nanoseconds)
+Refined ICF: 21.79ns/eval (Delta: -16.84%)
+GEPS: 4.59e+07 (Delta: +20.15%), Efficiency: 4.59e+07
+Percentiles (us): pMin=1.70, p50=3.80, p95=4.70, p99=5.10, pMax=29.00
+RSS: 3984KB
+
+===== iscas c880 =====
+Benchmark: benchmarks/c880.bench
+Gates: 383, Nets: 443, FFs: 0
+Logic Depth: 24, Latency: 9.52us/vector
+Logical Latency: 13.30 (Total Delta Cycles)
+Event Count: 333.03 (Total Gates Evaluated)
+CPU Latency: 9522.50 (Nanoseconds)
+Refined ICF: 28.59ns/eval (Delta: -10.48%)
+GEPS: 3.50e+07 (Delta: +11.73%), Efficiency: 3.50e+07
+Percentiles (us): pMin=3.50, p50=7.90, p95=11.40, p99=13.00, pMax=23.90
+RSS: 3960KB
+
+===== iscas c6288 =====
+Benchmark: benchmarks/c6288.bench
+Gates: 2416, Nets: 2448, FFs: 0
+Logic Depth: 124, Latency: 652.20us/vector
+Logical Latency: 89.26 (Total Delta Cycles)
+Event Count: 38958.47 (Total Gates Evaluated)
+CPU Latency: 652201.22 (Nanoseconds)
+Refined ICF: 16.74ns/eval (Delta: -29.84%)
+GEPS: 5.97e+07 (Delta: +42.56%), Efficiency: 5.97e+07
+Percentiles (us): pMin=116.60, p50=655.00, p95=778.50, p99=816.10, pMax=1122.40
+RSS: 4184KB
+
+===== iscas s27 =====
+Benchmark: benchmarks/s27.bench
+Gates: 13, Nets: 18, FFs: 3
+Logic Depth: 6, Latency: 0.30us/vector
+Logical Latency: 4.31 (Total Delta Cycles)
+Event Count: 13.27 (Total Gates Evaluated)
+CPU Latency: 299.82 (Nanoseconds)
+Refined ICF: 22.59ns/eval (Delta: +5.31%)
+GEPS: 4.43e+07 (Delta: -5.00%), Efficiency: 4.43e+07
+Percentiles (us): pMin=0.10, p50=0.20, p95=0.40, p99=0.50, pMax=3.10
+RSS: 3996KB
+
+===== iscas s298 =====
+Benchmark: benchmarks/s298.bench
+Gates: 133, Nets: 137, FFs: 14
+Logic Depth: 10, Latency: 1.30us/vector
+Logical Latency: 6.72 (Total Delta Cycles)
+Event Count: 74.92 (Total Gates Evaluated)
+CPU Latency: 1303.17 (Nanoseconds)
+Refined ICF: 17.39ns/eval (Delta: -6.83%)
+GEPS: 5.75e+07 (Delta: +7.25%), Efficiency: 5.75e+07
+Percentiles (us): pMin=0.20, p50=1.00, p95=2.10, p99=2.40, pMax=6.10
+RSS: 3980KB
+
+===== iscas s382 =====
+Benchmark: benchmarks/s382.bench
+Gates: 179, Nets: 183, FFs: 21
+Logic Depth: 10, Latency: 1.47us/vector
+Logical Latency: 7.48 (Total Delta Cycles)
+Event Count: 92.66 (Total Gates Evaluated)
+CPU Latency: 1468.04 (Nanoseconds)
+Refined ICF: 15.84ns/eval (Delta: -3.98%)
+GEPS: 6.31e+07 (Delta: +4.15%), Efficiency: 6.31e+07
+Percentiles (us): pMin=0.30, p50=1.20, p95=1.90, p99=2.30, pMax=6.10
+RSS: 3988KB
+
+===== iscas s526 =====
+Benchmark: benchmarks/s526.bench
+Gates: 214, Nets: 218, FFs: 21
+Logic Depth: 10, Latency: 1.64us/vector
+Logical Latency: 6.62 (Total Delta Cycles)
+Event Count: 101.75 (Total Gates Evaluated)
+CPU Latency: 1643.56 (Nanoseconds)
+Refined ICF: 16.15ns/eval (Delta: -9.96%)
+GEPS: 6.19e+07 (Delta: +11.15%), Efficiency: 6.19e+07
+Percentiles (us): pMin=0.30, p50=1.30, p95=2.30, p99=2.80, pMax=32.50
+RSS: 3980KB
+
+===== iscas s820 =====
+Benchmark: benchmarks/s820.bench
+Gates: 294, Nets: 313, FFs: 5
+Logic Depth: 11, Latency: 4.45us/vector
+Logical Latency: 7.59 (Total Delta Cycles)
+Event Count: 172.92 (Total Gates Evaluated)
+CPU Latency: 4453.65 (Nanoseconds)
+Refined ICF: 25.76ns/eval (Delta: -10.54%)
+GEPS: 3.88e+07 (Delta: +11.89%), Efficiency: 3.88e+07
+Percentiles (us): pMin=0.80, p50=3.40, p95=6.50, p99=8.20, pMax=11.90
+RSS: 3944KB
