@@ -304,6 +304,12 @@ int parse_bench_file(const char* filename, BenchNetlist* netlist)
 		}
 
 	free(state.entries);
+	if (finalize_fastpath_regions(&netlist->bb) != 0)
+		{
+		destroy_netlist(netlist);
+		return -1;
+		}
+
 	return 0;
 	}
 

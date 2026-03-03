@@ -1,21 +1,30 @@
-# Phase3 Rebuild Latest Sweep
+# Phase5 Rebuild Pass2 Validation
 
-Timestamp: 2026-03-02 23:36
+## Verify Sweep (10/10)
+| verify_passed=10/10
 
-| Circuit | GEPS | ICF (ns/eval) | AvgDelta | AvgEvents | p50 | p95 | p99 | pMax | RSS (KB) |
-| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| c17 | 2.28e+07 | 43.92 | 1.92 | 4.24 | 0.10 | 0.20 | 0.20 | 2.70 | 3996 |
-| c432 | 3.52e+07 | 28.41 | 10.21 | 151.42 | 3.50 | 5.90 | 7.30 | 26.60 | 3984 |
-| c499 | 4.59e+07 | 21.79 | 8.73 | 212.19 | 3.80 | 4.70 | 5.10 | 29.00 | 3984 |
-| c880 | 3.50e+07 | 28.59 | 13.30 | 333.03 | 7.90 | 11.40 | 13.00 | 23.90 | 3960 |
-| c6288 | 5.97e+07 | 16.74 | 89.26 | 38958.47 | 655.00 | 778.50 | 816.10 | 1122.40 | 4184 |
-| s27 | 4.43e+07 | 22.59 | 4.31 | 13.27 | 0.20 | 0.40 | 0.50 | 3.10 | 3996 |
-| s298 | 5.75e+07 | 17.39 | 6.72 | 74.92 | 1.00 | 2.10 | 2.40 | 6.10 | 3980 |
-| s382 | 6.31e+07 | 15.84 | 7.48 | 92.66 | 1.20 | 1.90 | 2.30 | 6.10 | 3988 |
-| s526 | 6.19e+07 | 16.15 | 6.62 | 101.75 | 1.30 | 2.30 | 2.80 | 32.50 | 3980 |
-| s820 | 3.88e+07 | 25.76 | 7.59 | 172.92 | 3.40 | 6.50 | 8.20 | 11.90 | 3944 |
+## Sentinel OFF vs ON
+| Circuit | OFF GEPS | ON GEPS | ON/OFF | OFF ICF | ON ICF |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| c499 | 4.67e+07 | 4.18e+07 | 0.895x | 21.42 | 23.92 |
+| c880 | 3.59e+07 | 3.17e+07 | 0.883x | 27.83 | 31.55 |
+| c6288 | 5.89e+07 | 4.47e+07 | 0.759x | 16.98 | 22.38 |
 
-Artifacts:
-- tests/bench_archive/phase3_rebuild_baseline_raw.log
-- tests/bench_archive/phase3_rebuild_baseline_matrix.csv
-- perfops/PERFOP_030226_2336.md
+## FastPath ON telemetry (sentinel)
+| Circuit | candidate_deltas | engaged_deltas | engage_pct | candidate_regions | engaged_regions | max_scheduled |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| c499 | 9602 | 9598 | 99.96% | 9602 | 9598 | 98 |
+| c880 | 75424 | 6515 | 8.64% | 346650 | 9576 | 111 |
+| c6288 | 844895 | 304533 | 36.04% | 851801 | 304533 | 1196 |
+
+## FastPath ON skip reasons (sentinel)
+| Circuit | skip_low_active | skip_no_region_min | skip_no_engage_after_boundary | global_min_engage |
+| :--- | ---: | ---: | ---: | ---: |
+| c499 | 39730 | 37956 | 4 | 51 |
+| c880 | 57601 | 68904 | 5 | 2 |
+| c6288 | 47739 | 540358 | 4 | 1 |
+
+## Notes
+- Verify parity is clean after scheduled-gate-only topo evaluation in engaged regions.
+- Performance remains regressive in ON mode on all three sentinels.
+- Raw run output: tests/fastpath_pass2_raw.log

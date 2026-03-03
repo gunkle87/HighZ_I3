@@ -1,0 +1,2 @@
+# ON_VERIFY diagnostics for benchmarks/s820.bench
+PASS: no mismatches across 10000 vectors

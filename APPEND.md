@@ -103,6 +103,36 @@ Status codes:
 - Verification method: `--fastpath=verify` full ISCAS sweep + `make verify_canon`.
 - Notes: Correctness is clean. Perf improved versus prior pass but remains slightly negative ON vs OFF on sentinel comb circuits (roughly low-single-digit percent), so Phase 5 remains tuning-in-progress.
 
+- ID: RGR-0006
+- Date: 2026-03-03
+- Target: execution + tooling
+- Type: Optimization pass
+- Status: IMPLEMENTED
+- TENET_IMPACT: POTENTIAL
+- TENETS_AFFECTED: NONE
+- AUTH_PATH: DO: CORE_EDIT
+- CORE_SCOPE_REQUIRED: YES
+- Proposal: `PHASE5_REBUILD_PASS1_CANON_SAFE_MVP` from `phase3_rebuild` baseline (link-time region detection/topo metadata, mode-gated runtime `OFF|ON_VERIFY|ON`, and verify harness).
+- Rationale: Re-introduce Phase 5 on top of a clean Phase 3 baseline with strict correctness gating before any aggressive tuning.
+- Implementation scope: `includes/highz.h`, `core/compiler.c`, `core/linker.c`, `core/breadboard.c`, `tools/iscas_parser.c`, `tests/iscas_runner.c`, `tests/latest_sweep.log`.
+- Verification method: full `--fastpath=verify` ISCAS sweep (10/10 pass, zero mismatches) plus sentinel OFF vs ON checks (`c499`, `c880`, `c6288`) and `make verify_canon`.
+- Notes: Verify parity is clean. Sentinel ON/OFF GEPS remained regressive (`c499 0.938x`, `c880 0.921x`, `c6288 0.942x`) because conservative engage conditions produced zero engaged deltas; next pass should target engagement/admission overhead without relaxing correctness.
+
+- ID: RGR-0007
+- Date: 2026-03-03
+- Target: execution fast-path tuning
+- Type: Optimization pass
+- Status: IMPLEMENTED
+- TENET_IMPACT: POTENTIAL
+- TENETS_AFFECTED: NONE
+- AUTH_PATH: DO: CORE_EDIT
+- CORE_SCOPE_REQUIRED: YES
+- Proposal: `PHASE5_TUNING_PASS2_ENGAGEMENT_DENSITY` (remove full-region engage blocker, precompute per-region engage minima, add pre-admission skips, and emit skip telemetry).
+- Rationale: Increase real fast-path engagement while preserving verify parity and keeping fallback semantics canonical.
+- Implementation scope: `includes/highz.h`, `core/compiler.c`, `core/linker.c`, `core/breadboard.c`, `tests/iscas_runner.c`, `tests/latest_sweep.log`.
+- Verification method: `make all`, `make verify_canon`, full `--fastpath=verify` ISCAS sweep (10/10), plus sentinel OFF vs ON checks (`c499`, `c880`, `c6288`).
+- Notes: Verify remained clean after restricting engaged-region topo execution to scheduled gates only. Engagement rose materially (`c499 99.96%`, `c880 8.64%`, `c6288 36.04%` engaged delta rates), but ON performance regressed versus OFF (`c499 0.895x`, `c880 0.883x`, `c6288 0.759x`). Outcome: correctness PASS, performance gate OPEN.
+
 ---
 
 ## Proposed (Open)

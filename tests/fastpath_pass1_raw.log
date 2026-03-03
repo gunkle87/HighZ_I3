@@ -1,0 +1,224 @@
+===== mode=verify circuit=c17 exit=0 =====
+Benchmark: benchmarks/c17.bench
+Gates: 6, Nets: 11, FFs: 0
+Logic Depth: 3, Latency: 0.27us/vector
+Logical Latency: 1.92 (Total Delta Cycles)
+Event Count: 4.24 (Total Gates Evaluated)
+CPU Latency: 269.34 (Nanoseconds)
+Refined ICF: 63.47ns/eval (Delta: +1.62%)
+GEPS: 1.58e+07 (Delta: -1.53%), Efficiency: 1.58e+07
+Percentiles (us): pMin=0.00, p50=0.20, p95=0.30, p99=0.40, pMax=2.90
+RSS: 3996KB
+FastPath Mode: ON_VERIFY
+FastPath Circuit Enabled: YES, Admissible Coverage: 100.00% (6/6)
+FastPath Engagement: regions=1, candidate_deltas=0, engaged_deltas=0 (0.00%), candidate_regions=0, engaged_regions=0, max_scheduled_gates=0
+===== mode=verify circuit=c432 exit=0 =====
+Benchmark: benchmarks/c432.bench
+Gates: 160, Nets: 196, FFs: 0
+Logic Depth: 17, Latency: 7.62us/vector
+Logical Latency: 10.21 (Total Delta Cycles)
+Event Count: 151.42 (Total Gates Evaluated)
+CPU Latency: 7618.21 (Nanoseconds)
+Refined ICF: 50.31ns/eval (Delta: +57.87%)
+GEPS: 1.99e+07 (Delta: -36.70%), Efficiency: 1.99e+07
+Percentiles (us): pMin=1.70, p50=6.60, p95=11.60, p99=14.60, pMax=25.30
+RSS: 4320KB
+FastPath Mode: ON_VERIFY
+FastPath Circuit Enabled: YES, Admissible Coverage: 100.00% (160/160)
+FastPath Engagement: regions=1, candidate_deltas=39701, engaged_deltas=0 (0.00%), candidate_regions=39701, engaged_regions=0, max_scheduled_gates=81
+===== mode=verify circuit=c499 exit=0 =====
+Benchmark: benchmarks/c499.bench
+Gates: 202, Nets: 243, FFs: 0
+Logic Depth: 11, Latency: 8.43us/vector
+Logical Latency: 8.73 (Total Delta Cycles)
+Event Count: 212.19 (Total Gates Evaluated)
+CPU Latency: 8433.77 (Nanoseconds)
+Refined ICF: 39.75ns/eval (Delta: +51.71%)
+GEPS: 2.52e+07 (Delta: -34.14%), Efficiency: 2.52e+07
+Percentiles (us): pMin=3.20, p50=7.60, p95=9.40, p99=10.20, pMax=24.80
+RSS: 4264KB
+FastPath Mode: ON_VERIFY
+FastPath Circuit Enabled: YES, Admissible Coverage: 100.00% (202/202)
+FastPath Engagement: regions=1, candidate_deltas=47558, engaged_deltas=0 (0.00%), candidate_regions=47558, engaged_regions=0, max_scheduled_gates=98
+===== mode=verify circuit=c880 exit=0 =====
+Benchmark: benchmarks/c880.bench
+Gates: 383, Nets: 443, FFs: 0
+Logic Depth: 24, Latency: 17.62us/vector
+Logical Latency: 13.30 (Total Delta Cycles)
+Event Count: 333.03 (Total Gates Evaluated)
+CPU Latency: 17620.71 (Nanoseconds)
+Refined ICF: 52.91ns/eval (Delta: +65.66%)
+GEPS: 1.89e+07 (Delta: -39.62%), Efficiency: 1.89e+07
+Percentiles (us): pMin=6.50, p50=15.70, p95=22.90, p99=26.40, pMax=41.40
+RSS: 4196KB
+FastPath Mode: ON_VERIFY
+FastPath Circuit Enabled: YES, Admissible Coverage: 100.00% (383/383)
+FastPath Engagement: regions=13, candidate_deltas=75424, engaged_deltas=0 (0.00%), candidate_regions=346650, engaged_regions=0, max_scheduled_gates=111
+===== mode=verify circuit=c6288 exit=0 =====
+Benchmark: benchmarks/c6288.bench
+Gates: 2416, Nets: 2448, FFs: 0
+Logic Depth: 124, Latency: 1365.20us/vector
+Logical Latency: 89.26 (Total Delta Cycles)
+Event Count: 38958.47 (Total Gates Evaluated)
+CPU Latency: 1365195.99 (Nanoseconds)
+Refined ICF: 35.04ns/eval (Delta: +46.87%)
+GEPS: 2.85e+07 (Delta: -31.89%), Efficiency: 2.85e+07
+Percentiles (us): pMin=242.80, p50=1378.30, p95=1645.00, p99=1730.80, pMax=3733.30
+RSS: 4420KB
+FastPath Mode: ON_VERIFY
+FastPath Circuit Enabled: YES, Admissible Coverage: 100.00% (2416/2416)
+FastPath Engagement: regions=2, candidate_deltas=844895, engaged_deltas=0 (0.00%), candidate_regions=851801, engaged_regions=0, max_scheduled_gates=1196
+===== mode=verify circuit=s27 exit=0 =====
+Benchmark: benchmarks/s27.bench
+Gates: 13, Nets: 18, FFs: 3
+Logic Depth: 6, Latency: 0.51us/vector
+Logical Latency: 4.31 (Total Delta Cycles)
+Event Count: 13.27 (Total Gates Evaluated)
+CPU Latency: 510.35 (Nanoseconds)
+Refined ICF: 38.45ns/eval (Delta: +79.26%)
+GEPS: 2.60e+07 (Delta: -44.19%), Efficiency: 2.60e+07
+Percentiles (us): pMin=0.10, p50=0.40, p95=0.80, p99=0.90, pMax=3.60
+RSS: 4000KB
+FastPath Mode: ON_VERIFY
+FastPath Circuit Enabled: YES, Admissible Coverage: 76.92% (10/13)
+FastPath Engagement: regions=1, candidate_deltas=0, engaged_deltas=0 (0.00%), candidate_regions=0, engaged_regions=0, max_scheduled_gates=0
+===== mode=verify circuit=s298 exit=0 =====
+Benchmark: benchmarks/s298.bench
+Gates: 133, Nets: 137, FFs: 14
+Logic Depth: 10, Latency: 2.45us/vector
+Logical Latency: 6.72 (Total Delta Cycles)
+Event Count: 74.92 (Total Gates Evaluated)
+CPU Latency: 2447.49 (Nanoseconds)
+Refined ICF: 32.67ns/eval (Delta: +74.98%)
+GEPS: 3.06e+07 (Delta: -42.89%), Efficiency: 3.06e+07
+Percentiles (us): pMin=0.40, p50=2.00, p95=4.30, p99=5.10, pMax=20.30
+RSS: 4016KB
+FastPath Mode: ON_VERIFY
+FastPath Circuit Enabled: YES, Admissible Coverage: 89.47% (119/133)
+FastPath Engagement: regions=7, candidate_deltas=15307, engaged_deltas=0 (0.00%), candidate_regions=15763, engaged_regions=0, max_scheduled_gates=66
+===== mode=verify circuit=s382 exit=0 =====
+Benchmark: benchmarks/s382.bench
+Gates: 179, Nets: 183, FFs: 21
+Logic Depth: 10, Latency: 2.79us/vector
+Logical Latency: 7.48 (Total Delta Cycles)
+Event Count: 92.66 (Total Gates Evaluated)
+CPU Latency: 2785.52 (Nanoseconds)
+Refined ICF: 30.06ns/eval (Delta: +82.20%)
+GEPS: 3.33e+07 (Delta: -45.11%), Efficiency: 3.33e+07
+Percentiles (us): pMin=0.60, p50=2.40, p95=4.00, p99=4.60, pMax=12.10
+RSS: 4324KB
+FastPath Mode: ON_VERIFY
+FastPath Circuit Enabled: YES, Admissible Coverage: 88.26% (158/179)
+FastPath Engagement: regions=7, candidate_deltas=30262, engaged_deltas=0 (0.00%), candidate_regions=19067, engaged_regions=0, max_scheduled_gates=65
+===== mode=verify circuit=s526 exit=0 =====
+Benchmark: benchmarks/s526.bench
+Gates: 214, Nets: 218, FFs: 21
+Logic Depth: 10, Latency: 3.22us/vector
+Logical Latency: 6.62 (Total Delta Cycles)
+Event Count: 101.75 (Total Gates Evaluated)
+CPU Latency: 3224.98 (Nanoseconds)
+Refined ICF: 31.70ns/eval (Delta: +76.67%)
+GEPS: 3.16e+07 (Delta: -43.36%), Efficiency: 3.16e+07
+Percentiles (us): pMin=0.60, p50=2.90, p95=5.00, p99=5.90, pMax=19.90
+RSS: 4328KB
+FastPath Mode: ON_VERIFY
+FastPath Circuit Enabled: YES, Admissible Coverage: 90.18% (193/214)
+FastPath Engagement: regions=7, candidate_deltas=36667, engaged_deltas=0 (0.00%), candidate_regions=25482, engaged_regions=0, max_scheduled_gates=120
+===== mode=verify circuit=s820 exit=0 =====
+Benchmark: benchmarks/s820.bench
+Gates: 294, Nets: 313, FFs: 5
+Logic Depth: 11, Latency: 8.57us/vector
+Logical Latency: 7.59 (Total Delta Cycles)
+Event Count: 172.92 (Total Gates Evaluated)
+CPU Latency: 8565.26 (Nanoseconds)
+Refined ICF: 49.53ns/eval (Delta: +72.05%)
+GEPS: 2.02e+07 (Delta: -41.82%), Efficiency: 2.02e+07
+Percentiles (us): pMin=1.50, p50=7.10, p95=13.60, p99=16.50, pMax=303.80
+RSS: 4064KB
+FastPath Mode: ON_VERIFY
+FastPath Circuit Enabled: YES, Admissible Coverage: 98.29% (289/294)
+FastPath Engagement: regions=1, candidate_deltas=30206, engaged_deltas=0 (0.00%), candidate_regions=30206, engaged_regions=0, max_scheduled_gates=157
+===== mode=off circuit=c499 exit=0 =====
+Benchmark: benchmarks/c499.bench
+Gates: 202, Nets: 243, FFs: 0
+Logic Depth: 11, Latency: 4.56us/vector
+Logical Latency: 8.73 (Total Delta Cycles)
+Event Count: 212.19 (Total Gates Evaluated)
+CPU Latency: 4561.40 (Nanoseconds)
+Refined ICF: 21.50ns/eval (Delta: -17.95%)
+GEPS: 4.65e+07 (Delta: +21.77%), Efficiency: 4.65e+07
+Percentiles (us): pMin=1.70, p50=3.80, p95=4.60, p99=5.00, pMax=19.50
+RSS: 4000KB
+FastPath Mode: OFF
+FastPath Circuit Enabled: YES, Admissible Coverage: 100.00% (202/202)
+FastPath Engagement: regions=1, candidate_deltas=0, engaged_deltas=0 (0.00%), candidate_regions=0, engaged_regions=0, max_scheduled_gates=0
+===== mode=on circuit=c499 exit=0 =====
+Benchmark: benchmarks/c499.bench
+Gates: 202, Nets: 243, FFs: 0
+Logic Depth: 11, Latency: 4.87us/vector
+Logical Latency: 8.73 (Total Delta Cycles)
+Event Count: 212.19 (Total Gates Evaluated)
+CPU Latency: 4866.38 (Nanoseconds)
+Refined ICF: 22.93ns/eval (Delta: -12.46%)
+GEPS: 4.36e+07 (Delta: +14.14%), Efficiency: 4.36e+07
+Percentiles (us): pMin=1.90, p50=4.10, p95=5.00, p99=5.40, pMax=21.70
+RSS: 3996KB
+FastPath Mode: ON
+FastPath Circuit Enabled: YES, Admissible Coverage: 100.00% (202/202)
+FastPath Engagement: regions=1, candidate_deltas=47558, engaged_deltas=0 (0.00%), candidate_regions=47558, engaged_regions=0, max_scheduled_gates=98
+===== mode=off circuit=c880 exit=0 =====
+Benchmark: benchmarks/c880.bench
+Gates: 383, Nets: 443, FFs: 0
+Logic Depth: 24, Latency: 9.36us/vector
+Logical Latency: 13.30 (Total Delta Cycles)
+Event Count: 333.03 (Total Gates Evaluated)
+CPU Latency: 9357.92 (Nanoseconds)
+Refined ICF: 28.10ns/eval (Delta: -12.02%)
+GEPS: 3.56e+07 (Delta: +13.70%), Efficiency: 3.56e+07
+Percentiles (us): pMin=3.30, p50=7.70, p95=11.10, p99=13.00, pMax=30.10
+RSS: 3976KB
+FastPath Mode: OFF
+FastPath Circuit Enabled: YES, Admissible Coverage: 100.00% (383/383)
+FastPath Engagement: regions=13, candidate_deltas=0, engaged_deltas=0 (0.00%), candidate_regions=0, engaged_regions=0, max_scheduled_gates=0
+===== mode=on circuit=c880 exit=0 =====
+Benchmark: benchmarks/c880.bench
+Gates: 383, Nets: 443, FFs: 0
+Logic Depth: 24, Latency: 10.17us/vector
+Logical Latency: 13.30 (Total Delta Cycles)
+Event Count: 333.03 (Total Gates Evaluated)
+CPU Latency: 10165.59 (Nanoseconds)
+Refined ICF: 30.52ns/eval (Delta: -4.43%)
+GEPS: 3.28e+07 (Delta: +4.66%), Efficiency: 3.28e+07
+Percentiles (us): pMin=3.80, p50=8.50, p95=12.40, p99=14.30, pMax=25.50
+RSS: 3976KB
+FastPath Mode: ON
+FastPath Circuit Enabled: YES, Admissible Coverage: 100.00% (383/383)
+FastPath Engagement: regions=13, candidate_deltas=75424, engaged_deltas=0 (0.00%), candidate_regions=346650, engaged_regions=0, max_scheduled_gates=111
+===== mode=off circuit=c6288 exit=0 =====
+Benchmark: benchmarks/c6288.bench
+Gates: 2416, Nets: 2448, FFs: 0
+Logic Depth: 124, Latency: 668.97us/vector
+Logical Latency: 89.26 (Total Delta Cycles)
+Event Count: 38958.47 (Total Gates Evaluated)
+CPU Latency: 668972.99 (Nanoseconds)
+Refined ICF: 17.17ns/eval (Delta: -28.03%)
+GEPS: 5.82e+07 (Delta: +38.99%), Efficiency: 5.82e+07
+Percentiles (us): pMin=114.50, p50=672.30, p95=800.90, p99=840.80, pMax=976.70
+RSS: 4144KB
+FastPath Mode: OFF
+FastPath Circuit Enabled: YES, Admissible Coverage: 100.00% (2416/2416)
+FastPath Engagement: regions=2, candidate_deltas=0, engaged_deltas=0 (0.00%), candidate_regions=0, engaged_regions=0, max_scheduled_gates=0
+===== mode=on circuit=c6288 exit=0 =====
+Benchmark: benchmarks/c6288.bench
+Gates: 2416, Nets: 2448, FFs: 0
+Logic Depth: 124, Latency: 711.31us/vector
+Logical Latency: 89.26 (Total Delta Cycles)
+Event Count: 38958.47 (Total Gates Evaluated)
+CPU Latency: 711313.31 (Nanoseconds)
+Refined ICF: 18.26ns/eval (Delta: -23.48%)
+GEPS: 5.48e+07 (Delta: +30.72%), Efficiency: 5.48e+07
+Percentiles (us): pMin=123.00, p50=714.90, p95=853.00, p99=897.80, pMax=1324.40
+RSS: 4140KB
+FastPath Mode: ON
+FastPath Circuit Enabled: YES, Admissible Coverage: 100.00% (2416/2416)
+FastPath Engagement: regions=2, candidate_deltas=844895, engaged_deltas=0 (0.00%), candidate_regions=851801, engaged_regions=0, max_scheduled_gates=1196
